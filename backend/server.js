@@ -1,10 +1,9 @@
 const express = require("express");
-const http = require("http");
-const https = require("https");
-const os = require("os");
-const path = require("path");
+const http = require("node:http");
+const https = require("node:https");
+const os = require("node:os");
+const path = require("node:path");
 const cors = require("cors");
-const bodyParser = require("body-parser");
 const cron = require("node-cron");
 const { Server } = require("socket.io");
 
@@ -52,7 +51,7 @@ const PORT = process.env.PORT || 3000;
 
 app.disable("x-powered-by");
 app.use(cors());
-app.use(bodyParser.json({ limit: "1mb" }));
+app.use(express.json({ limit: "1mb" }));
 
 // Header di sicurezza di base (senza dipendenze extra)
 app.use((req, res, next) => {
@@ -242,6 +241,22 @@ app.get("/api/stato-live", (req, res) => res.json(statoLive));
 app.get("/api/health", (req, res) =>
   res.json({ ok: true, timestamp: new Date().toISOString() }),
 );
+
+// API sconosciute: risposta JSON coerente col resto del backend (il frontend
+// si aspetta { errore } e non una pagina HTML)
+app.use("/api", (req, res) =>
+  res.status(404).json({ errore: "Endpoint non trovato" }),
+);
+
+// Error handler centrale (Express 5 inoltra qui anche i rifiuti delle async)
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || 500;
+  res
+    .status(status)
+    .json({ errore: status === 500 ? "Errore interno del server" : err.message });
+  if (status === 500) console.error("✗", err);
+});
 
 // Socket.IO - dati realtime in memoria
 io.on("connection", (socket) => {

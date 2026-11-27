@@ -1,36 +1,47 @@
-const V = "giro-v1",
-  ASSET = ["/", "/favicon.svg", "/manifest.webmanifest"];
+// Service worker: network-first (i dati restano sempre freschi) con
+// fallback sulla cache, così l'app si apre anche offline.
+const VERSIONE = "giro-v2";
+const ASSET = ["/", "/favicon.svg", "/manifest.webmanifest"];
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(ASSET)));
+  e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(ASSET)));
   self.skipWaiting();
 });
+
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches
-      .keys()
-      .then((k) =>
-        Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x))),
-      ),
+    (async () => {
+      const chiavi = await caches.keys();
+      await Promise.all(
+        chiavi.filter((k) => k !== VERSIONE).map((k) => caches.delete(k)),
+      );
+      await self.clients.claim();
+    })(),
   );
-  self.clients.claim();
 });
+
 self.addEventListener("fetch", (e) => {
-  const u = new URL(e.request.url);
-  if (
-    e.request.method !== "GET" ||
-    u.origin !== location.origin ||
-    u.pathname.startsWith("/api") ||
-    u.pathname.startsWith("/socket.io")
-  )
-    return;
-  // network-first con fallback cache: i dati restano sempre freschi, l'app si apre anche offline
+  const { request } = e;
+  const url = new URL(request.url);
+  const daIgnorare =
+    request.method !== "GET" ||
+    url.origin !== location.origin ||
+    url.pathname.startsWith("/api") ||
+    url.pathname.startsWith("/socket.io");
+  if (daIgnorare) return;
+
   e.respondWith(
-    fetch(e.request)
-      .then((r) => {
-        const c = r.clone();
-        caches.open(V).then((x) => x.put(e.request, c));
-        return r;
-      })
-      .catch(() => caches.match(e.request)),
+    (async () => {
+      try {
+        const risposta = await fetch(request);
+        if (risposta.ok) {
+          const copia = risposta.clone();
+          caches.open(VERSIONE).then((c) => c.put(request, copia));
+        }
+        return risposta;
+      } catch {
+        return (await caches.match(request)) ?? Response.error();
+      }
+    })(),
   );
 });

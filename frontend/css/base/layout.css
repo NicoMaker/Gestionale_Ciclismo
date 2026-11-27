@@ -34,7 +34,7 @@ body {
   background:
     radial-gradient(
       circle at 15% 0%,
-      rgba(109, 91, 246, 0.22),
+      color-mix(in srgb, var(--primario) 22%, transparent),
       transparent 45%
     ),
     radial-gradient(
@@ -280,7 +280,7 @@ body {
   justify-content: center;
   background: linear-gradient(
     135deg,
-    rgba(109, 91, 246, 0.12),
+    color-mix(in srgb, var(--primario) 12%, transparent),
     rgba(236, 31, 128, 0.12)
   );
   border-radius: 9px;
@@ -354,7 +354,7 @@ body {
   box-sizing: content-box;
   background: linear-gradient(
     135deg,
-    rgba(109, 91, 246, 0.12),
+    color-mix(in srgb, var(--primario) 12%, transparent),
     rgba(236, 31, 128, 0.12)
   );
   border-radius: 10px;

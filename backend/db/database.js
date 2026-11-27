@@ -1,5 +1,5 @@
 const sqlite3 = require("sqlite3").verbose();
-const path = require("path");
+const path = require("node:path");
 
 const DB_PATH = path.join(__dirname, "gestionale.db");
 const db = new sqlite3.Database(DB_PATH, (err) => {

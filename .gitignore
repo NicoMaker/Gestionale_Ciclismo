@@ -4,3 +4,4 @@ backend/db/*.db-journal
 .env
 npm-debug.log
 .DS_Store
+backend/.env

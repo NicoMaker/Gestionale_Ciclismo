@@ -20,6 +20,12 @@ import * as Stampa from "../components/stampa/stampa.js";
 import * as Nazioni from "../components/nazioni/nazioni.js";
 import * as Cestino from "../components/cestino/cestino.js";
 
+// Layer di interfaccia (tema, palette comandi, preferenze): prima erano
+// script classici separati in index.html, ora sono normali moduli ES.
+import "./moderno.js";
+import "./palette.js";
+import "./extra.js";
+
 // Ogni voce di navbar corrisponde ormai a UNA sola funzionalità: ognuna ha
 // il proprio init dedicato nel modulo del componente (prima erano tutte
 // raggruppate come sotto-schede di poche sezioni). La chiave qui sotto è
