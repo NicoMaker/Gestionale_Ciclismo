@@ -254,7 +254,9 @@ app.use((err, req, res, next) => {
   const status = err.status || err.statusCode || 500;
   res
     .status(status)
-    .json({ errore: status === 500 ? "Errore interno del server" : err.message });
+    .json({
+      errore: status === 500 ? "Errore interno del server" : err.message,
+    });
   if (status === 500) console.error("✗", err);
 });
 
