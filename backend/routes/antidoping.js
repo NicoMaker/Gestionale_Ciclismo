@@ -5,7 +5,8 @@ const creaCrud = require("./crud");
 // Un esito "positivo" ritira automaticamente il corridore con motivo "doping"
 function squalifica(io, { corridore_id, tappa_id }) {
   const numero = tappa_id
-    ? (get("SELECT numero_tappa FROM tappe WHERE id = ?", tappa_id)?.numero_tappa ?? null)
+    ? (get("SELECT numero_tappa FROM tappe WHERE id = ?", tappa_id)
+        ?.numero_tappa ?? null)
     : null;
   const nota = `Squalifica automatica: controllo antidoping positivo${numero ? ` (tappa ${numero})` : ""}`;
   run(
@@ -15,7 +16,10 @@ function squalifica(io, { corridore_id, tappa_id }) {
     nota,
     corridore_id,
   );
-  io.emit("corridori:aggiornati", { tipo: "squalificato_doping", id: corridore_id });
+  io.emit("corridori:aggiornati", {
+    tipo: "squalificato_doping",
+    id: corridore_id,
+  });
 }
 
 module.exports = (io) =>
@@ -25,7 +29,8 @@ module.exports = (io) =>
     evento: "controlli-antidoping:aggiornati",
     ordine: "data DESC",
     prepara: (body) => {
-      if (!body.corridore_id) throw new ErroreHttp(400, "Il corridore è obbligatorio");
+      if (!body.corridore_id)
+        throw new ErroreHttp(400, "Il corridore è obbligatorio");
       return { ...body, esito: body.esito || "in_attesa" };
     },
     dopo: {
@@ -33,6 +38,8 @@ module.exports = (io) =>
       // solo quando l'esito *diventa* positivo, per non annullare una
       // riammissione fatta a mano a ogni salvataggio successivo
       modificato: (v, prima) =>
-        v.esito === "positivo" && prima.esito !== "positivo" && squalifica(io, v),
+        v.esito === "positivo" &&
+        prima.esito !== "positivo" &&
+        squalifica(io, v),
     },
   });

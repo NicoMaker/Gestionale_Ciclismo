@@ -740,10 +740,7 @@ function main() {
   // ---- 8) Classifiche tipo --------------------------------------------------
   console.log("🏆 Tipi di classifica...");
   for (const c of classificheTipo)
-    run(
-      "INSERT INTO classifiche_tipo (nome, descrizione) VALUES (?, ?)",
-      c,
-    );
+    run("INSERT INTO classifiche_tipo (nome, descrizione) VALUES (?, ?)", c);
 
   // ---- 9) Penalità e controlli antidoping -----------------------------------
   console.log("⚖️  Penalità e controlli antidoping...");
@@ -828,10 +825,10 @@ function main() {
       "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreRitiroInCorsa.id],
     );
-    run(
-      "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
-      [tappaSuccessiva.id, corridoreRitiroInCorsa.id],
-    );
+    run("DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?", [
+      tappaSuccessiva.id,
+      corridoreRitiroInCorsa.id,
+    ]);
   }
   run(
     `UPDATE corridori SET
@@ -880,18 +877,18 @@ function main() {
     for (const tappaSuccessiva of tappeConRisultati.filter(
       (t) => t.numero >= r.dallaTappa,
     )) {
-      run(
-        "DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?",
-        [tappaSuccessiva.id, r.corridore.id],
-      );
+      run("DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?", [
+        tappaSuccessiva.id,
+        r.corridore.id,
+      ]);
       run(
         "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
         [tappaSuccessiva.id, r.corridore.id],
       );
-      run(
-        "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
-        [tappaSuccessiva.id, r.corridore.id],
-      );
+      run("DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?", [
+        tappaSuccessiva.id,
+        r.corridore.id,
+      ]);
     }
   }
 
@@ -941,10 +938,10 @@ function main() {
       "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreDoping.id],
     );
-    run(
-      "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
-      [tappaSuccessiva.id, corridoreDoping.id],
-    );
+    run("DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?", [
+      tappaSuccessiva.id,
+      corridoreDoping.id,
+    ]);
   }
 
   // ---- 10) Alloggi (hotel per squadra sulle prime tappe) ---------------------

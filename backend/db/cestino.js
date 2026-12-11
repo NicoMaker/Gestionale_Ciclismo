@@ -29,6 +29,7 @@ function eliminaNelCestino(tabella, riga, dipendenze) {
 // datetime() normalizza il formato ISO: il confronto tra stringhe grezze
 // rimandava di un giorno le voci in scadenza nella stessa data.
 const eliminaScaduti = () =>
-  run("DELETE FROM cestino WHERE datetime(scade_il) <= datetime('now')").changes;
+  run("DELETE FROM cestino WHERE datetime(scade_il) <= datetime('now')")
+    .changes;
 
 module.exports = { GIORNI_RITENZIONE, eliminaNelCestino, eliminaScaduti };

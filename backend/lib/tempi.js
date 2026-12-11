@@ -1,7 +1,11 @@
 // Conversioni tra "HH:MM:SS" (anche oltre le 24 ore) e secondi
 function tempoInSecondi(tempo) {
   if (!tempo) return 0;
-  const parti = String(tempo).trim().replace(/^\+/, "").split(":").map((p) => parseInt(p, 10));
+  const parti = String(tempo)
+    .trim()
+    .replace(/^\+/, "")
+    .split(":")
+    .map((p) => parseInt(p, 10));
   if (parti.some(Number.isNaN)) return 0;
   while (parti.length < 3) parti.unshift(0);
   const [h, m, s] = parti.slice(-3);

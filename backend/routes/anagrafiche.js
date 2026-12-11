@@ -39,15 +39,30 @@ function nazioni(io) {
       dettaglio: `${SELECT_NAZIONI} WHERE id = ?`,
       mancante: "Nazione non trovata",
       prepara: (body) => {
-        richiedi(body, ["nome", "codice_iso2"], "nome e codice_iso2 sono obbligatori");
+        richiedi(
+          body,
+          ["nome", "codice_iso2"],
+          "nome e codice_iso2 sono obbligatori",
+        );
         const codice = String(body.codice_iso2).trim().toUpperCase();
         if (!/^[A-Z]{2}$/.test(codice))
-          throw new ErroreHttp(400, "codice_iso2 deve essere di 2 lettere (es. IT)");
+          throw new ErroreHttp(
+            400,
+            "codice_iso2 deve essere di 2 lettere (es. IT)",
+          );
         return { nome: String(body.nome).trim(), codice_iso2: codice };
       },
       cestino: [
-        conta("corridori", "nazione_id", "ci sono corridori con questa nazionalità."),
-        conta("squadre", "nazione_id", "ci sono squadre con questa nazionalità."),
+        conta(
+          "corridori",
+          "nazione_id",
+          "ci sono corridori con questa nazionalità.",
+        ),
+        conta(
+          "squadre",
+          "nazione_id",
+          "ci sono squadre con questa nazionalità.",
+        ),
       ],
     }),
   );
@@ -76,23 +91,58 @@ const squadre = (io) =>
       return { ...body, colore };
     },
     cestino: [
-      conta("corridori", "squadra_id", "ci sono corridori collegati a questa squadra. Riassegnali o eliminali prima."),
-      conta("staff_tecnico", "squadra_id", "ci sono membri dello staff tecnico collegati a questa squadra."),
-      conta("veicoli_squadra", "squadra_id", "ci sono veicoli collegati a questa squadra."),
-      conta("squadra_sponsor", "squadra_id", "ci sono sponsor collegati a questa squadra."),
-      conta("hotel", "squadra_id", "ci sono alloggi collegati a questa squadra."),
+      conta(
+        "corridori",
+        "squadra_id",
+        "ci sono corridori collegati a questa squadra. Riassegnali o eliminali prima.",
+      ),
+      conta(
+        "staff_tecnico",
+        "squadra_id",
+        "ci sono membri dello staff tecnico collegati a questa squadra.",
+      ),
+      conta(
+        "veicoli_squadra",
+        "squadra_id",
+        "ci sono veicoli collegati a questa squadra.",
+      ),
+      conta(
+        "squadra_sponsor",
+        "squadra_id",
+        "ci sono sponsor collegati a questa squadra.",
+      ),
+      conta(
+        "hotel",
+        "squadra_id",
+        "ci sono alloggi collegati a questa squadra.",
+      ),
     ],
   });
 
 const tappe = (io) =>
   creaCrud(io, {
     tabella: "tappe",
-    colonne: ["numero_tappa", "nome", "partenza", "arrivo", "distanza_km", "dislivello_m", "tipo", "data", "stato", "abbuoni_attivi"],
+    colonne: [
+      "numero_tappa",
+      "nome",
+      "partenza",
+      "arrivo",
+      "distanza_km",
+      "dislivello_m",
+      "tipo",
+      "data",
+      "stato",
+      "abbuoni_attivi",
+    ],
     evento: "tappe:aggiornate",
     ordine: "numero_tappa",
     mancante: "Tappa non trovata",
     prepara: (body) => {
-      richiedi(body, ["numero_tappa", "nome", "partenza", "arrivo"], "numero_tappa, nome, partenza e arrivo sono obbligatori");
+      richiedi(
+        body,
+        ["numero_tappa", "nome", "partenza", "arrivo"],
+        "numero_tappa, nome, partenza e arrivo sono obbligatori",
+      );
       return {
         ...body,
         tipo: body.tipo || "pianura",
@@ -101,16 +151,44 @@ const tappe = (io) =>
       };
     },
     cestino: [
-      conta("risultati", "tappa_id", "la tappa ha già risultati di arrivo registrati."),
-      conta("tappe_percorso", "tappa_id", "la tappa ha punti di percorso (sprint/GPM) registrati."),
-      conta("traguardi_volanti", "tappa_id", "la tappa ha traguardi volanti registrati."),
-      conta("gpm_risultati", "tappa_id", "la tappa ha risultati GPM registrati."),
+      conta(
+        "risultati",
+        "tappa_id",
+        "la tappa ha già risultati di arrivo registrati.",
+      ),
+      conta(
+        "tappe_percorso",
+        "tappa_id",
+        "la tappa ha punti di percorso (sprint/GPM) registrati.",
+      ),
+      conta(
+        "traguardi_volanti",
+        "tappa_id",
+        "la tappa ha traguardi volanti registrati.",
+      ),
+      conta(
+        "gpm_risultati",
+        "tappa_id",
+        "la tappa ha risultati GPM registrati.",
+      ),
       conta("penalita", "tappa_id", "la tappa ha penalità registrate."),
-      conta("controlli_antidoping", "tappa_id", "la tappa ha controlli antidoping registrati."),
+      conta(
+        "controlli_antidoping",
+        "tappa_id",
+        "la tappa ha controlli antidoping registrati.",
+      ),
       conta("hotel", "tappa_id", "la tappa ha alloggi registrati."),
       conta("meteo_tappa", "tappa_id", "la tappa ha un meteo registrato."),
-      conta("media_accreditati", "tappa_id", "la tappa ha media accreditati collegati."),
-      conta("comunicati_stampa", "tappa_id", "la tappa ha comunicati stampa collegati."),
+      conta(
+        "media_accreditati",
+        "tappa_id",
+        "la tappa ha media accreditati collegati.",
+      ),
+      conta(
+        "comunicati_stampa",
+        "tappa_id",
+        "la tappa ha comunicati stampa collegati.",
+      ),
     ],
   });
 
@@ -121,8 +199,17 @@ const sponsor = (io) =>
     evento: "sponsor:aggiornati",
     ordine: "nome",
     mancante: "Sponsor non trovato",
-    prepara: (body) => (richiedi(body, ["nome"], "Il nome è obbligatorio"), body),
-    cestino: [conta("squadra_sponsor", "sponsor_id", "lo sponsor è collegato a una o più squadre.")],
+    prepara: (body) => (
+      richiedi(body, ["nome"], "Il nome è obbligatorio"),
+      body
+    ),
+    cestino: [
+      conta(
+        "squadra_sponsor",
+        "sponsor_id",
+        "lo sponsor è collegato a una o più squadre.",
+      ),
+    ],
   });
 
 module.exports = { nazioni, squadre, tappe, sponsor, conta, richiedi };

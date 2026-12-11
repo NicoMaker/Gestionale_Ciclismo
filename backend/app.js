@@ -12,7 +12,10 @@ const FRONTEND = path.join(__dirname, "..", "frontend");
 function creaApp({ corsOrigin = process.env.CORS_ORIGIN } = {}) {
   const app = express();
   const server = http.createServer(app);
-  const io = new Server(server, corsOrigin ? { cors: { origin: corsOrigin } } : {});
+  const io = new Server(
+    server,
+    corsOrigin ? { cors: { origin: corsOrigin } } : {},
+  );
 
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -33,7 +36,11 @@ function creaApp({ corsOrigin = process.env.CORS_ORIGIN } = {}) {
     next();
   });
   app.use(express.json({ limit: "1mb" }));
-  app.use(express.static(FRONTEND, { setHeaders: (res) => res.set("Cache-Control", "no-cache") }));
+  app.use(
+    express.static(FRONTEND, {
+      setHeaders: (res) => res.set("Cache-Control", "no-cache"),
+    }),
+  );
 
   // Stato live in memoria (tappa "in diretta" e spettatori connessi)
   const statoLive = { tappaInCorsoId: null, spettatoriConnessi: 0 };
@@ -57,9 +64,13 @@ function creaApp({ corsOrigin = process.env.CORS_ORIGIN } = {}) {
   });
 
   app.get("/api/stato-live", (req, res) => res.json(statoLive));
-  app.get("/api/health", (req, res) => res.json({ ok: true, timestamp: new Date().toISOString() }));
+  app.get("/api/health", (req, res) =>
+    res.json({ ok: true, timestamp: new Date().toISOString() }),
+  );
   app.use("/api", creaApi(io));
-  app.use("/api", (req, res) => res.status(404).json({ errore: "Endpoint non trovato" }));
+  app.use("/api", (req, res) =>
+    res.status(404).json({ errore: "Endpoint non trovato" }),
+  );
   app.use(gestoreErrori);
 
   return { app, server, io };

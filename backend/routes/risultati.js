@@ -5,7 +5,8 @@ const { verificaAmmesso } = require("../lib/ritiri");
 const classifiche = require("../lib/classifiche");
 
 function leggiRisultato(body) {
-  const { tappa_id, corridore_id, posizione, tempo, distacco, punti } = body ?? {};
+  const { tappa_id, corridore_id, posizione, tempo, distacco, punti } =
+    body ?? {};
   if (!tappa_id || !corridore_id)
     throw new ErroreHttp(400, "tappa_id e corridore_id sono obbligatori");
   return { tappa_id, corridore_id, posizione, tempo, distacco, punti };
@@ -44,11 +45,19 @@ module.exports = (io) => {
   });
 
   // "generale" è la classifica a punti (maglia ciclamino): nome storico dell'API
-  router.get("/classifica-generale", (req, res) => res.json(classifiche.punti()));
+  router.get("/classifica-generale", (req, res) =>
+    res.json(classifiche.punti()),
+  );
   router.get("/classifica-tempo", (req, res) => res.json(classifiche.tempo()));
-  router.get("/classifica-giovani", (req, res) => res.json(classifiche.giovani()));
-  router.get("/classifica-montagna", (req, res) => res.json(classifiche.montagna()));
-  router.get("/classifica-squadre", (req, res) => res.json(classifiche.squadre()));
+  router.get("/classifica-giovani", (req, res) =>
+    res.json(classifiche.giovani()),
+  );
+  router.get("/classifica-montagna", (req, res) =>
+    res.json(classifiche.montagna()),
+  );
+  router.get("/classifica-squadre", (req, res) =>
+    res.json(classifiche.squadre()),
+  );
   router.get("/corridore/:corridoreId", (req, res) => {
     const dettaglio = classifiche.corridore(Number(req.params.corridoreId));
     if (!dettaglio) throw nonTrovato("Corridore non trovato");
@@ -82,7 +91,10 @@ module.exports = (io) => {
       id,
     );
     if (doppione)
-      throw new ErroreHttp(409, "Questo corridore ha già un risultato per questa tappa");
+      throw new ErroreHttp(
+        409,
+        "Questo corridore ha già un risultato per questa tappa",
+      );
     verificaAmmesso(risultato);
     const { changes } = run(
       `UPDATE risultati SET tappa_id = ?, corridore_id = ?, posizione = ?, tempo = ?, distacco = ?, punti = ?

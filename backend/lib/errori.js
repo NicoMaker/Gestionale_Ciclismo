@@ -11,7 +11,11 @@ const nonTrovato = (messaggio) => new ErroreHttp(404, messaggio);
 function messaggioVincolo(errore) {
   const testo = errore.message;
   const campo = (prefisso) =>
-    testo.split(prefisso)[1]?.split(",").map((c) => c.trim().split(".").pop()).join(", ");
+    testo
+      .split(prefisso)[1]
+      ?.split(",")
+      .map((c) => c.trim().split(".").pop())
+      .join(", ");
   if (testo.includes("UNIQUE constraint failed"))
     return `Esiste già un elemento con lo stesso valore: ${campo("UNIQUE constraint failed:")}`;
   if (testo.includes("NOT NULL constraint failed"))
@@ -31,7 +35,9 @@ function gestoreErrori(err, req, res, next) {
   if (status >= 500) console.error("✗", err);
   res
     .status(status)
-    .json({ errore: status >= 500 ? "Errore interno del server" : err.message });
+    .json({
+      errore: status >= 500 ? "Errore interno del server" : err.message,
+    });
 }
 
 module.exports = { ErroreHttp, nonTrovato, gestoreErrori };

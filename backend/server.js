@@ -10,7 +10,8 @@ const { server, io } = creaApp();
 function puliziaCestino() {
   try {
     const eliminati = eliminaScaduti();
-    if (eliminati) console.log(`🗑️  Cestino: ${eliminati} elemento/i scaduto/i eliminato/i`);
+    if (eliminati)
+      console.log(`🗑️  Cestino: ${eliminati} elemento/i scaduto/i eliminato/i`);
   } catch (errore) {
     console.error("✗ Pulizia cestino:", errore.message);
   }
@@ -22,8 +23,12 @@ cron.schedule("0 0 * * *", puliziaCestino);
 // IP pubblico: richiede un servizio esterno, quindi solo su richiesta
 async function mostraIpPubblico() {
   try {
-    const res = await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(3000) });
-    console.log(`🌐 IP pubblico: ${(await res.json()).ip} (raggiungibile solo con port forwarding)`);
+    const res = await fetch("https://api.ipify.org?format=json", {
+      signal: AbortSignal.timeout(3000),
+    });
+    console.log(
+      `🌐 IP pubblico: ${(await res.json()).ip} (raggiungibile solo con port forwarding)`,
+    );
   } catch {
     console.log("🌐 IP pubblico non disponibile");
   }
@@ -41,7 +46,8 @@ server.on("error", (err) => {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 Server avviato: http://localhost:${PORT}`);
   for (const i of Object.values(os.networkInterfaces()).flat()) {
-    if (i.family === "IPv4" && !i.internal) console.log(`🏠 Rete locale: http://${i.address}:${PORT}`);
+    if (i.family === "IPv4" && !i.internal)
+      console.log(`🏠 Rete locale: http://${i.address}:${PORT}`);
   }
   if (process.env.SHOW_PUBLIC_IP === "1") mostraIpPubblico();
 });

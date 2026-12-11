@@ -24,7 +24,10 @@ const MIGRAZIONI = {
 };
 
 const colonneDi = (tabella) =>
-  db.prepare(`PRAGMA table_info(${tabella})`).all().map((c) => c.name);
+  db
+    .prepare(`PRAGMA table_info(${tabella})`)
+    .all()
+    .map((c) => c.name);
 
 for (const [tabella, colonne] of Object.entries(MIGRAZIONI)) {
   const presenti = new Set(colonneDi(tabella));
@@ -44,8 +47,10 @@ function valore(v) {
   return v;
 }
 
-const all = (sql, ...parametri) => db.prepare(sql).all(...parametri.map(valore));
-const get = (sql, ...parametri) => db.prepare(sql).get(...parametri.map(valore));
+const all = (sql, ...parametri) =>
+  db.prepare(sql).all(...parametri.map(valore));
+const get = (sql, ...parametri) =>
+  db.prepare(sql).get(...parametri.map(valore));
 
 function run(sql, ...parametri) {
   const esito = db.prepare(sql).run(...parametri.map(valore));
@@ -67,4 +72,11 @@ function transazione(azione) {
   }
 }
 
-module.exports = { all, get, run, transazione, colonneDi, close: () => db.close() };
+module.exports = {
+  all,
+  get,
+  run,
+  transazione,
+  colonneDi,
+  close: () => db.close(),
+};

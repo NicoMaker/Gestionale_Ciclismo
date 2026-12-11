@@ -43,23 +43,30 @@ function tempiCorridori() {
   return [...voci.values()].map((v) => ({
     ...v,
     abbuono_secondi: abbuoni.get(v.id) || 0,
-    secondi_totali: v.secondi_totali + (penalita.get(v.id) || 0) - (abbuoni.get(v.id) || 0),
+    secondi_totali:
+      v.secondi_totali + (penalita.get(v.id) || 0) - (abbuoni.get(v.id) || 0),
   }));
 }
 
 function conDistacco(elenco) {
-  const ordinato = [...elenco].sort((a, b) => a.secondi_totali - b.secondi_totali);
+  const ordinato = [...elenco].sort(
+    (a, b) => a.secondi_totali - b.secondi_totali,
+  );
   const leader = ordinato[0]?.secondi_totali ?? 0;
   return ordinato.map((v) => ({
     ...v,
     tempo_totale: secondiInTempo(v.secondi_totali),
-    distacco: v.secondi_totali === leader ? "00:00:00" : "+" + secondiInTempo(v.secondi_totali - leader),
+    distacco:
+      v.secondi_totali === leader
+        ? "00:00:00"
+        : "+" + secondiInTempo(v.secondi_totali - leader),
   }));
 }
 
 const annoCorsa = () =>
-  get("SELECT MAX(CAST(strftime('%Y', data) AS INTEGER)) AS anno FROM tappe WHERE data IS NOT NULL")
-    .anno || new Date().getFullYear();
+  get(
+    "SELECT MAX(CAST(strftime('%Y', data) AS INTEGER)) AS anno FROM tappe WHERE data IS NOT NULL",
+  ).anno || new Date().getFullYear();
 
 const annoNascita = (c) => new Date(c.data_nascita).getFullYear();
 const haCorso = (c) => c.tappe_disputate > 0;
@@ -69,7 +76,12 @@ function giovani(tempi = tempiCorridori()) {
   const anno = annoCorsa();
   return conDistacco(
     tempi
-      .filter((c) => haCorso(c) && c.data_nascita && annoNascita(c) >= anno - ETA_MAGLIA_BIANCA)
+      .filter(
+        (c) =>
+          haCorso(c) &&
+          c.data_nascita &&
+          annoNascita(c) >= anno - ETA_MAGLIA_BIANCA,
+      )
       .map((c) => ({ ...c, eta: anno - annoNascita(c) })),
   );
 }
@@ -108,12 +120,17 @@ const montagna = () =>
 function squadre() {
   const info = new Map(
     all(`SELECT s.id, s.nome, s.colore, n.nome AS nazione_nome, n.codice_iso2 AS nazione_codice
-         FROM squadre s LEFT JOIN nazioni n ON s.nazione_id = n.id`).map((s) => [s.id, s]),
+         FROM squadre s LEFT JOIN nazioni n ON s.nazione_id = n.id`).map(
+      (s) => [s.id, s],
+    ),
   );
   const totali = new Map();
   for (const c of tempiCorridori()) {
     if (!c.squadra_id || !haCorso(c)) continue;
-    const voce = totali.get(c.squadra_id) ?? { corridori_contati: 0, secondi_totali: 0 };
+    const voce = totali.get(c.squadra_id) ?? {
+      corridori_contati: 0,
+      secondi_totali: 0,
+    };
     voce.corridori_contati += 1;
     voce.secondi_totali += c.secondi_totali;
     totali.set(c.squadra_id, voce);

@@ -11,9 +11,14 @@ const ENTITA = {
     etichetta: "Squadra",
     descrivi: (d) => d.nome,
     blocco: (d) => {
-      if (esiste("SELECT 1 FROM squadre WHERE nome = ? AND id != ?", d.nome, d.id))
+      if (
+        esiste("SELECT 1 FROM squadre WHERE nome = ? AND id != ?", d.nome, d.id)
+      )
         return `Esiste già un'altra squadra chiamata "${d.nome}".`;
-      if (d.nazione_id && !esiste("SELECT 1 FROM nazioni WHERE id = ?", d.nazione_id))
+      if (
+        d.nazione_id &&
+        !esiste("SELECT 1 FROM nazioni WHERE id = ?", d.nazione_id)
+      )
         return "La nazione originaria di questa squadra non esiste più: modifica prima i dati o ricrea la nazione.";
     },
   },
@@ -21,11 +26,24 @@ const ENTITA = {
     etichetta: "Corridore",
     descrivi: (d) => `${d.nome} ${d.cognome}`,
     blocco: (d) => {
-      if (d.squadra_id && !esiste("SELECT 1 FROM squadre WHERE id = ?", d.squadra_id))
+      if (
+        d.squadra_id &&
+        !esiste("SELECT 1 FROM squadre WHERE id = ?", d.squadra_id)
+      )
         return "La squadra originaria di questo corridore non esiste più.";
-      if (d.nazione_id && !esiste("SELECT 1 FROM nazioni WHERE id = ?", d.nazione_id))
+      if (
+        d.nazione_id &&
+        !esiste("SELECT 1 FROM nazioni WHERE id = ?", d.nazione_id)
+      )
         return "La nazione originaria di questo corridore non esiste più.";
-      if (d.numero_pettorale && esiste("SELECT 1 FROM corridori WHERE numero_pettorale = ? AND id != ?", d.numero_pettorale, d.id))
+      if (
+        d.numero_pettorale &&
+        esiste(
+          "SELECT 1 FROM corridori WHERE numero_pettorale = ? AND id != ?",
+          d.numero_pettorale,
+          d.id,
+        )
+      )
         return `Il pettorale n. ${d.numero_pettorale} è già assegnato a un altro corridore.`;
     },
   },
@@ -33,7 +51,13 @@ const ENTITA = {
     etichetta: "Tappa",
     descrivi: (d) => `Tappa ${d.numero_tappa} — ${d.nome}`,
     blocco: (d) => {
-      if (esiste("SELECT 1 FROM tappe WHERE numero_tappa = ? AND id != ?", d.numero_tappa, d.id))
+      if (
+        esiste(
+          "SELECT 1 FROM tappe WHERE numero_tappa = ? AND id != ?",
+          d.numero_tappa,
+          d.id,
+        )
+      )
         return `Esiste già un'altra tappa con il numero ${d.numero_tappa}.`;
     },
   },
@@ -41,11 +65,22 @@ const ENTITA = {
     etichetta: "Nazione",
     descrivi: (d) => `${d.nome} (${d.codice_iso2})`,
     blocco: (d) => {
-      if (esiste("SELECT 1 FROM nazioni WHERE (nome = ? OR codice_iso2 = ?) AND id != ?", d.nome, d.codice_iso2, d.id))
+      if (
+        esiste(
+          "SELECT 1 FROM nazioni WHERE (nome = ? OR codice_iso2 = ?) AND id != ?",
+          d.nome,
+          d.codice_iso2,
+          d.id,
+        )
+      )
         return `Esiste già una nazione con lo stesso nome o codice ISO2 (${d.codice_iso2}).`;
     },
   },
-  sponsor: { etichetta: "Sponsor", descrivi: (d) => d.nome, blocco: () => null },
+  sponsor: {
+    etichetta: "Sponsor",
+    descrivi: (d) => d.nome,
+    blocco: () => null,
+  },
 };
 
 // Reinserisce la riga con tutte le colonne salvate, id originale compreso
@@ -80,14 +115,19 @@ module.exports = (io) => {
     );
   });
 
-  router.get("/config", (req, res) => res.json({ giorni_ritenzione: GIORNI_RITENZIONE }));
+  router.get("/config", (req, res) =>
+    res.json({ giorni_ritenzione: GIORNI_RITENZIONE }),
+  );
 
   router.post("/:id/ripristina", (req, res) => {
     const riga = get("SELECT * FROM cestino WHERE id = ?", req.params.id);
     if (!riga) throw nonTrovato("Elemento del cestino non trovato");
     const dati = JSON.parse(riga.dati);
     if (!ENTITA[riga.entita])
-      throw new ErroreHttp(409, "Tipo di elemento del cestino non riconosciuto.");
+      throw new ErroreHttp(
+        409,
+        "Tipo di elemento del cestino non riconosciuto.",
+      );
     const motivo = ENTITA[riga.entita].blocco(dati);
     if (motivo) throw new ErroreHttp(409, motivo);
     try {
@@ -96,7 +136,10 @@ module.exports = (io) => {
         run("DELETE FROM cestino WHERE id = ?", riga.id);
       });
     } catch (errore) {
-      throw new ErroreHttp(409, `Impossibile ripristinare: ${errore.message}. Probabilmente esiste già un elemento con lo stesso identificativo.`);
+      throw new ErroreHttp(
+        409,
+        `Impossibile ripristinare: ${errore.message}. Probabilmente esiste già un elemento con lo stesso identificativo.`,
+      );
     }
     io.emit(`${riga.entita}:aggiornate`, { tipo: "creata" });
     io.emit(`${riga.entita}:aggiornati`, { tipo: "creata" });
