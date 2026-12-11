@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   apriModal,
@@ -34,10 +35,10 @@ function disegna(tbody) {
         (n) => `
     <tr>
       ${htmlTdSelezione(n.id)}
-      <td>${n.nome}</td>
+      <td>${esc(n.nome)}</td>
       <td><span class="bandiera">${bandiera(n.codice_iso2, 28)}</span></td>
       <td class="td-azioni">
-        <button class="btn-icon" title="modifica" data-modifica='${JSON.stringify(n)}'>${icona("modifica")}</button>
+        <button class="btn-icon" title="modifica" data-modifica="${esc(JSON.stringify(n))}">${icona("modifica")}</button>
         <button class="btn-icon danger" title="elimina" data-elimina="${n.id}">${icona("elimina")}</button>
       </td>
     </tr>
@@ -71,7 +72,7 @@ function apriForm(nazioneEsistente) {
   const codiceIniziale = (n.codice_iso2 || "").toUpperCase();
   apriModal(`
     <h2>${nazioneEsistente ? "Modifica nazione" : "Nuova nazione"}</h2>
-    <div class="field"><label>Nome</label><input id="n_nome" value="${n.nome ?? ""}"></div>
+    <div class="field"><label>Nome</label><input id="n_nome" value="${esc(n.nome ?? "")}"></div>
     <div class="field">
       <label>Codice ISO2</label>
       <input id="n_codice" maxlength="2" placeholder="es. IT" value="${codiceIniziale}" style="text-transform:uppercase">

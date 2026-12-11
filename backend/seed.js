@@ -1,27 +1,12 @@
 // Popola il database con dati di esempio realistici e coerenti per tutte le 20 tabelle.
 // Esegui con: node seed.js — è idempotente: ripulisce le tabelle e le reinserisce da zero,
 // quindi può essere lanciato più volte senza errori di UNIQUE/duplicati.
-const db = require("./db/database");
+const { all, run: esegui, transazione } = require("./db/database");
+const run = (sql, parametri = []) => esegui(sql, ...parametri);
 
 // ---------------------------------------------------------------------------
-// Helper promise-based per sqlite3 + PRNG con seed fisso (dati "casuali" ma riproducibili)
+// PRNG con seed fisso: dati "casuali" ma riproducibili
 // ---------------------------------------------------------------------------
-function run(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
-      if (err) reject(err);
-      else resolve(this);
-    });
-  });
-}
-function all(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
-      if (err) reject(err);
-      else resolve(rows);
-    });
-  });
-}
 function creaRandom(seed) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -473,9 +458,7 @@ const condizioniMeteo = [
 // ---------------------------------------------------------------------------
 // Esecuzione seed (async/await, sequenziale e idempotente)
 // ---------------------------------------------------------------------------
-async function main() {
-  await new Promise((r) => setTimeout(r, 300)); // attende la creazione dello schema
-
+function main() {
   console.log("🧹 Pulizia tabelle esistenti...");
   const tabelleInOrdine = [
     "comunicati_stampa",
@@ -499,19 +482,19 @@ async function main() {
     "squadre",
     "nazioni",
   ];
-  for (const t of tabelleInOrdine) await run(`DELETE FROM ${t}`);
-  await run(
+  for (const t of tabelleInOrdine) run(`DELETE FROM ${t}`);
+  run(
     "DELETE FROM sqlite_sequence WHERE name IN ('comunicati_stampa','media_accreditati','meteo_tappa','hotel','veicoli_squadra','squadra_sponsor','sponsor','biciclette','controlli_antidoping','penalita','gpm_risultati','traguardi_volanti','classifiche_tipo','risultati','tappe_percorso','tappe','staff_tecnico','corridori','squadre','nazioni')",
   );
 
   // ---- 1) Nazioni --------------------------------------------------------
   console.log("🌍 Nazioni (con bandiera preimpostata dal codice ISO2)...");
   for (const [nome, codice] of nazioni)
-    await run("INSERT INTO nazioni (nome, codice_iso2) VALUES (?, ?)", [
+    run("INSERT INTO nazioni (nome, codice_iso2) VALUES (?, ?)", [
       nome,
       codice.toUpperCase().trim(),
     ]);
-  const righeNazioni = await all(
+  const righeNazioni = all(
     "SELECT id, UPPER(TRIM(codice_iso2)) AS codice_iso2 FROM nazioni",
   );
   const idNazione = {};
@@ -521,7 +504,7 @@ async function main() {
   console.log("🚴 Squadre...");
   const idSquadra = [];
   for (const [nome, codice, colore] of squadre) {
-    const res = await run(
+    const res = run(
       "INSERT INTO squadre (nome, nazione_id, colore) VALUES (?, ?, ?)",
       [nome, idNazione[codice], colore],
     );
@@ -541,7 +524,7 @@ async function main() {
       const cognome = cognomiUsati[p % cognomiUsati.length];
       const pettorale = (i + 1) * 10 + p + 1; // es. squadra 1 -> 11..16, squadra 2 -> 21..26...
       const nascita = `${interoTra(1992, 2003)}-${String(interoTra(1, 12)).padStart(2, "0")}-${String(interoTra(1, 28)).padStart(2, "0")}`;
-      const res = await run(
+      const res = run(
         "INSERT INTO corridori (nome, cognome, numero_pettorale, nazione_id, squadra_id, data_nascita) VALUES (?, ?, ?, ?, ?, ?)",
         [nome, cognome, pettorale, idNazione[sq.codice], sq.id, nascita],
       );
@@ -555,7 +538,7 @@ async function main() {
         cognome,
       });
 
-      await run(
+      run(
         "INSERT INTO biciclette (corridore_id, marca, modello, telaio) VALUES (?, ?, ?, ?)",
         [
           res.lastID,
@@ -571,11 +554,11 @@ async function main() {
   console.log("🛠️  Staff tecnico e veicoli...");
   for (const sq of idSquadra) {
     const pool = poolNomi[sq.codice];
-    await run(
+    run(
       "INSERT INTO staff_tecnico (nome, cognome, ruolo, squadra_id) VALUES (?, ?, ?, ?)",
       [scegli(pool.nomi), scegli(pool.cognomi), "direttore_sportivo", sq.id],
     );
-    await run(
+    run(
       "INSERT INTO staff_tecnico (nome, cognome, ruolo, squadra_id) VALUES (?, ?, ?, ?)",
       [
         scegli(pool.nomi),
@@ -587,7 +570,7 @@ async function main() {
 
     for (const [tipo, modello] of veicoliPerSquadra) {
       const targa = `${scegli(["AB", "CD", "EF", "GH", "LM"])}${interoTra(100, 999)}${scegli(["XY", "ZK", "QR"])}`;
-      await run(
+      run(
         "INSERT INTO veicoli_squadra (squadra_id, tipo, targa, modello) VALUES (?, ?, ?, ?)",
         [sq.id, tipo, targa, modello],
       );
@@ -598,7 +581,7 @@ async function main() {
   console.log("🏷️  Sponsor...");
   const idSponsor = [];
   for (const [nome, settore, sito] of sponsor) {
-    const res = await run(
+    const res = run(
       "INSERT INTO sponsor (nome, settore, sito_web) VALUES (?, ?, ?)",
       [nome, settore, sito],
     );
@@ -607,12 +590,12 @@ async function main() {
   for (let i = 0; i < idSquadra.length; i++) {
     const main = idSponsor[i % idSponsor.length];
     const co = idSponsor[(i + 3) % idSponsor.length];
-    await run(
+    run(
       "INSERT INTO squadra_sponsor (squadra_id, sponsor_id, tipo) VALUES (?, ?, ?)",
       [idSquadra[i].id, main, "main_sponsor"],
     );
     if (co !== main)
-      await run(
+      run(
         "INSERT INTO squadra_sponsor (squadra_id, sponsor_id, tipo) VALUES (?, ?, ?)",
         [idSquadra[i].id, co, "co_sponsor"],
       );
@@ -629,13 +612,13 @@ async function main() {
     const dislivello = interoTra(hMin, hMax);
     const data = sommaData(dataInizio, i);
     const stato = i < 2 ? "conclusa" : i === 2 ? "in_corso" : "programmata";
-    const res = await run(
+    const res = run(
       "INSERT INTO tappe (numero_tappa, nome, partenza, arrivo, distanza_km, dislivello_m, tipo, data, stato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [i + 1, nome, partenza, arrivo, distanza, dislivello, tipo, data, stato],
     );
     idTappa.push({ id: res.lastID, numero: i + 1, tipo, distanza, nome });
 
-    await run(
+    run(
       "INSERT INTO meteo_tappa (tappa_id, temperatura, condizione, vento_kmh) VALUES (?, ?, ?, ?)",
       [
         res.lastID,
@@ -648,7 +631,7 @@ async function main() {
     if (tipo === "collina" || tipo === "montagna") {
       const nPunti = tipo === "montagna" ? 2 : 1;
       for (let g = 0; g < nPunti; g++) {
-        await run(
+        run(
           "INSERT INTO tappe_percorso (tappa_id, km, tipo, nome_luogo, categoria) VALUES (?, ?, ?, ?, ?)",
           [
             res.lastID,
@@ -667,7 +650,7 @@ async function main() {
       }
     }
     if (tipo === "pianura" || tipo === "collina") {
-      await run(
+      run(
         "INSERT INTO tappe_percorso (tappa_id, km, tipo, nome_luogo, categoria) VALUES (?, ?, ?, ?, ?)",
         [
           res.lastID,
@@ -720,7 +703,7 @@ async function main() {
       secondiAccumulati += gapExtra;
       const tempoTotale = baseSecondi + secondiAccumulati;
       const punti = puntiPerPosizione[pos] ?? 0;
-      await run(
+      run(
         `INSERT INTO risultati (tappa_id, corridore_id, posizione, tempo, distacco, punti) VALUES (?, ?, ?, ?, ?, ?)`,
         [
           tappa.id,
@@ -737,7 +720,7 @@ async function main() {
     if (tappa.tipo === "pianura" || tappa.tipo === "collina") {
       const podioSprint = mescola(risultatiTappa.slice(0, 12)).slice(0, 3);
       for (let k = 0; k < podioSprint.length; k++) {
-        await run(
+        run(
           "INSERT INTO traguardi_volanti (tappa_id, corridore_id, posizione, punti) VALUES (?, ?, ?, ?)",
           [tappa.id, podioSprint[k].id, k + 1, puntiIntermedi[k]],
         );
@@ -746,7 +729,7 @@ async function main() {
     if (tappa.tipo === "collina" || tappa.tipo === "montagna") {
       const podioGpm = mescola(risultatiTappa.slice(0, 12)).slice(0, 3);
       for (let k = 0; k < podioGpm.length; k++) {
-        await run(
+        run(
           "INSERT INTO gpm_risultati (tappa_id, corridore_id, posizione, punti) VALUES (?, ?, ?, ?)",
           [tappa.id, podioGpm[k].id, k + 1, puntiIntermedi[k]],
         );
@@ -757,7 +740,7 @@ async function main() {
   // ---- 8) Classifiche tipo --------------------------------------------------
   console.log("🏆 Tipi di classifica...");
   for (const c of classificheTipo)
-    await run(
+    run(
       "INSERT INTO classifiche_tipo (nome, descrizione) VALUES (?, ?)",
       c,
     );
@@ -775,7 +758,7 @@ async function main() {
   for (let i = 0; i < 8; i++) {
     const c = scegli(corridori);
     const t = scegli(tappeConRisultati);
-    await run(
+    run(
       "INSERT INTO penalita (corridore_id, tappa_id, motivo, secondi, punti) VALUES (?, ?, ?, ?, ?)",
       [
         c.id,
@@ -802,7 +785,7 @@ async function main() {
   for (let i = 0; i < 15; i++) {
     const c = scegli(corridori);
     const t = scegli(idTappa);
-    await run(
+    run(
       "INSERT INTO controlli_antidoping (corridore_id, tappa_id, data, esito) VALUES (?, ?, ?, ?)",
       [c.id, t.id, sommaData(dataInizio, t.numero - 1), scegli(esiti)],
     );
@@ -831,26 +814,26 @@ async function main() {
   console.log("🚑 Ritiro in corsa durante una tappa già disputata...");
   const corridoreRitiroInCorsa = candidatiRitiro[0];
   const tappaRitiroInCorsa = tappeConRisultati[3]; // tappa 4
-  await run(
+  run(
     `UPDATE risultati SET posizione = NULL, tempo = NULL, distacco = NULL, punti = 0
      WHERE tappa_id = ? AND corridore_id = ?`,
     [tappaRitiroInCorsa.id, corridoreRitiroInCorsa.id],
   );
   for (const tappaSuccessiva of tappeConRisultati.slice(4)) {
-    await run("DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?", [
+    run("DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?", [
       tappaSuccessiva.id,
       corridoreRitiroInCorsa.id,
     ]);
-    await run(
+    run(
       "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreRitiroInCorsa.id],
     );
-    await run(
+    run(
       "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreRitiroInCorsa.id],
     );
   }
-  await run(
+  run(
     `UPDATE corridori SET
        ritirato = 1, ritirato_tappa_numero = ?, motivo_ritiro = 'infortunio',
        note_ritiro = ?, ritirato_il = CURRENT_TIMESTAMP
@@ -886,7 +869,7 @@ async function main() {
     },
   ];
   for (const r of ritiriEsempio) {
-    await run(
+    run(
       `UPDATE corridori SET
          ritirato = 1, ritirato_tappa_numero = ?, motivo_ritiro = ?,
          note_ritiro = ?, ritirato_il = CURRENT_TIMESTAMP
@@ -897,15 +880,15 @@ async function main() {
     for (const tappaSuccessiva of tappeConRisultati.filter(
       (t) => t.numero >= r.dallaTappa,
     )) {
-      await run(
+      run(
         "DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?",
         [tappaSuccessiva.id, r.corridore.id],
       );
-      await run(
+      run(
         "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
         [tappaSuccessiva.id, r.corridore.id],
       );
-      await run(
+      run(
         "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
         [tappaSuccessiva.id, r.corridore.id],
       );
@@ -924,7 +907,7 @@ async function main() {
   // a un controllo sull'ultima tappa, dopo la quale non ci sarebbe più
   // nulla da far saltare)
   const tappaControlloDoping = tappeConRisultati[tappeConRisultati.length - 2];
-  await run(
+  run(
     "INSERT INTO controlli_antidoping (corridore_id, tappa_id, data, esito) VALUES (?, ?, ?, ?)",
     [
       corridoreDoping.id,
@@ -933,7 +916,7 @@ async function main() {
       "positivo",
     ],
   );
-  await run(
+  run(
     `UPDATE corridori SET
        ritirato = 1, ritirato_tappa_numero = ?, motivo_ritiro = 'doping',
        note_ritiro = ?, ritirato_il = CURRENT_TIMESTAMP
@@ -950,15 +933,15 @@ async function main() {
   for (const tappaSuccessiva of tappeConRisultati.filter(
     (t) => t.numero >= tappaControlloDoping.numero + 1,
   )) {
-    await run("DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?", [
+    run("DELETE FROM risultati WHERE tappa_id = ? AND corridore_id = ?", [
       tappaSuccessiva.id,
       corridoreDoping.id,
     ]);
-    await run(
+    run(
       "DELETE FROM traguardi_volanti WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreDoping.id],
     );
-    await run(
+    run(
       "DELETE FROM gpm_risultati WHERE tappa_id = ? AND corridore_id = ?",
       [tappaSuccessiva.id, corridoreDoping.id],
     );
@@ -968,7 +951,7 @@ async function main() {
   console.log("🏨 Alloggi...");
   for (const tappa of idTappa.slice(0, 3)) {
     for (const sq of idSquadra) {
-      await run(
+      run(
         "INSERT INTO hotel (tappa_id, squadra_id, nome, citta, indirizzo) VALUES (?, ?, ?, ?, ?)",
         [
           tappa.id,
@@ -996,7 +979,7 @@ async function main() {
   const tipiMedia = ["stampa", "tv", "radio", "foto", "online"];
   for (let i = 0; i < 12; i++) {
     const pool = poolNomi[scegli(Object.keys(poolNomi))];
-    await run(
+    run(
       "INSERT INTO media_accreditati (nome, testata, tipo, tappa_id) VALUES (?, ?, ?, ?)",
       [
         `${scegli(pool.nomi)} ${scegli(pool.cognomi)}`,
@@ -1035,7 +1018,7 @@ async function main() {
   ];
   for (let i = 0; i < comunicati.length; i++) {
     const [titolo, contenuto] = comunicati[i];
-    await run(
+    run(
       "INSERT INTO comunicati_stampa (titolo, contenuto, data, tappa_id) VALUES (?, ?, ?, ?)",
       [
         titolo,
@@ -1049,7 +1032,7 @@ async function main() {
   // ---- 12) Normalizzazione finale codici ISO2 ------------------------------
   // Difensivo: assicura che tutti i codici nel DB siano maiuscoli e senza spazi,
   // anche se per qualche motivo fossero stati inseriti diversamente.
-  const normalizzazione = await run(
+  const normalizzazione = run(
     "UPDATE nazioni SET codice_iso2 = UPPER(TRIM(codice_iso2))",
   );
   if (normalizzazione.changes > 0) {
@@ -1059,7 +1042,7 @@ async function main() {
   }
 
   // Verifica finale: nessun codice ISO2 nullo o malformato
-  const codiciInvalidi = await all(
+  const codiciInvalidi = all(
     `SELECT id, nome, codice_iso2 FROM nazioni
      WHERE codice_iso2 IS NULL
         OR LENGTH(TRIM(codice_iso2)) != 2
@@ -1096,10 +1079,12 @@ async function main() {
   console.log(
     "   • 5 ritiri di esempio: infortunio, abbandono, squalifica, altro + 1 squalifica automatica da doping positivo",
   );
-  process.exit(0);
 }
 
-main().catch((err) => {
-  console.error("❌ Errore durante il seed:", err);
-  process.exit(1);
-});
+// in un'unica transazione: o tutto o niente (e molto più veloce)
+try {
+  transazione(main);
+} catch (errore) {
+  console.error("❌ Errore durante il seed:", errore);
+  process.exitCode = 1;
+}

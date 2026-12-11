@@ -1,6 +1,6 @@
 {
   "name": "gestionale-tappe-ciclistiche",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Gestionale per tappe ciclistiche - Node.js, Express, SQLite3, Socket.IO",
   "main": "server.js",
   "scripts": {
@@ -8,19 +8,18 @@
     "dev": "node --watch server.js",
     "dati": "node seed.js",
     "start_dati": "node seed.js && node server.js",
-    "dev_dati": "node seed.js && node --watch server.js"
+    "dev_dati": "node seed.js && node --watch server.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "cors": "^2.8.6",
     "express": "^5.3.0",
     "node-cron": "^4.6.0",
-    "socket.io": "^4.8.4",
-    "sqlite3": "^6.0.1"
+    "socket.io": "^4.8.4"
   },
   "author": "",
   "license": "MIT",
   "engines": {
-    "node": ">=20.17.0"
+    "node": ">=24"
   },
   "private": true
 }

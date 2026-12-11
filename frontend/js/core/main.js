@@ -19,12 +19,16 @@ import * as Regolamento from "../components/regolamento/regolamento.js";
 import * as Stampa from "../components/stampa/stampa.js";
 import * as Nazioni from "../components/nazioni/nazioni.js";
 import * as Cestino from "../components/cestino/cestino.js";
+import * as Maglie from "../components/maglie/maglie.js";
+import { caricaLeader } from "./leader.js";
+import { avviaFascia, decoraClassifica, decoraSezione } from "./corsa.js";
 
 // Layer di interfaccia (tema, palette comandi, preferenze): prima erano
 // script classici separati in index.html, ora sono normali moduli ES.
 import "./moderno.js";
 import "./palette.js";
 import "./extra.js";
+import "./responsive.js";
 
 // Ogni voce di navbar corrisponde ormai a UNA sola funzionalità: ognuna ha
 // il proprio init dedicato nel modulo del componente (prima erano tutte
@@ -51,6 +55,7 @@ const sezioni = {
   "risultati-traguardi": Risultati.initTraguardi,
   "risultati-gpm": Risultati.initGpm,
 
+  "classifiche-maglie": Maglie.init,
   "classifiche-tempo": Classifiche.initTempo,
   "classifiche-punti": Classifiche.initPunti,
   "classifiche-giovani": Classifiche.initGiovani,
@@ -97,6 +102,8 @@ function mostraSezione(key) {
     const init = sezioni[key];
     if (container && init) {
       init(container);
+      decoraClassifica(key);
+      decoraSezione(key);
       inizializzate.add(key);
     }
   }
@@ -164,4 +171,6 @@ Promise.all([
       "Impossibile contattare il server. Avvia il backend con 'npm start' sulla porta 3000.",
   );
 });
+caricaLeader();
+avviaFascia();
 mostraSezione("dashboard");

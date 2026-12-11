@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   apriModal,
@@ -15,6 +16,7 @@ import {
   garantisciTappe,
   garantisciCorridori,
 } from "../../core/state.js";
+import { magliaDiSquadra } from "../../core/leader.js";
 import { socket } from "../../core/socket.js";
 import { montaListaConForm } from "../tabella-dati/tabella-dati.js";
 import {
@@ -122,20 +124,20 @@ async function ricaricaArrivo() {
         );
         const ritirato = !!corridoreInfo?.ritirato;
         return `
-    <tr class="${ritirato ? "riga-ritirato" : ""}">
+    <tr class="${ritirato ? "riga-ritirato" : ""} ${r.posizione <= 3 ? `riga-podio podio-${r.posizione}` : ""}">
       ${htmlTdSelezione(r.id)}
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : (r.posizione ?? "—")}</td>
-      <td>${r.numero_pettorale ?? "—"}</td>
+      <td>${magliaDiSquadra(corridoreInfo?.squadra_id, { taglia: 40, numero: r.numero_pettorale })}</td>
       <td>
-        <strong>${r.nazione_codice ? bandiera(r.nazione_codice, 16) + " " : ""}${r.nome} ${r.cognome}</strong>
+        <strong>${r.nazione_codice ? bandiera(r.nazione_codice, 16) + " " : ""}${esc(r.nome)} ${esc(r.cognome)}</strong>
         ${ritirato ? `<div>${badgeStato(corridoreInfo)}</div>` : ""}
       </td>
-      <td>${r.squadra_nome ? `${r.squadra_nazione_codice ? bandiera(r.squadra_nazione_codice, 16) + " " : ""}${r.squadra_nome}` : "—"}</td>
-      <td>${r.tempo ?? "—"}</td>
-      <td>${r.distacco}</td>
+      <td>${r.squadra_nome ? `${r.squadra_nazione_codice ? bandiera(r.squadra_nazione_codice, 16) + " " : ""}${esc(r.squadra_nome)}` : "—"}</td>
+      <td>${esc(r.tempo ?? "—")}</td>
+      <td>${esc(r.distacco)}</td>
       <td><span class="badge badge-punti">${r.punti}</span></td>
       <td class="td-azioni">
-        <button class="btn-icon" title="modifica" data-modifica='${JSON.stringify({ id: r.id, corridore_id: r.corridore_id, posizione: r.posizione, tempo: r.tempo, distacco: r.distacco, punti: r.punti })}'>${icona("modifica")}</button>
+        <button class="btn-icon" title="modifica" data-modifica="${esc(JSON.stringify({ id: r.id, corridore_id: r.corridore_id, posizione: r.posizione, tempo: r.tempo, distacco: r.distacco, punti: r.punti }))}">${icona("modifica")}</button>
         ${
           ritirato
             ? `<button class="btn-icon" title="riammetti in gara" data-riammetti="${r.corridore_id}">${icona("ripristina")}</button>`
@@ -213,8 +215,8 @@ function apriFormRisultato(risultatoEsistente) {
       <div class="field"><label>Punti</label><input type="number" id="r_punti" value="${r.punti ?? 0}"></div>
     </div>
     <div class="field-row">
-      <div class="field"><label>Tempo (hh:mm:ss)</label><input id="r_tempo" placeholder="04:32:10" value="${r.tempo ?? ""}"></div>
-      <div class="field"><label>Distacco</label><input id="r_distacco" placeholder="00:00:00" value="${r.distacco ?? "00:00:00"}"></div>
+      <div class="field"><label>Tempo (hh:mm:ss)</label><input id="r_tempo" placeholder="04:32:10" value="${esc(r.tempo)}"></div>
+      <div class="field"><label>Distacco</label><input id="r_distacco" placeholder="00:00:00" value="${esc(r.distacco ?? "00:00:00")}"></div>
     </div>
     <div class="modal-actions">
       <button class="btn-secondary" id="r_annulla">annulla</button>

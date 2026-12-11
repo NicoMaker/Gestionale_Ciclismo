@@ -119,9 +119,23 @@ export function iconaValore(valore) {
   return mappa[valore] ? icona(mappa[valore]) : "";
 }
 
+const MEDAGLIE = {
+  1: ["#ffd75e", "#d99a00", "#f0b400", "Oro"],
+  2: ["#f1f4f8", "#9aa4b2", "#c3cad4", "Argento"],
+  3: ["#f0a96a", "#a8591f", "#cd7f32", "Bronzo"],
+};
+
+/** Medaglia SVG (oro, argento, bronzo) con nastro; null oltre il terzo posto. */
 export function medaglia(posizione) {
-  if (posizione === 1) return "🥇";
-  if (posizione === 2) return "🥈";
-  if (posizione === 3) return "🥉";
-  return null;
+  const m = MEDAGLIE[posizione];
+  if (!m) return null;
+  const [chiaro, scuro, bordo, nome] = m;
+  const id = `med${posizione}`;
+  return `<svg class="medaglia-svg" viewBox="0 0 32 32" width="30" height="30" role="img" aria-label="${nome}">
+    <title>${nome} · ${posizione}° posto</title>
+    <defs><radialGradient id="${id}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${chiaro}"/><stop offset="1" stop-color="${scuro}"/></radialGradient></defs>
+    <path d="M9 1h6l3 10h-6zM23 1h-6l-3 10h6z" fill="${bordo}"/><path d="M9 1h6l1.5 5h-6zM23 1h-6l-1.5 5h6z" fill="#fff" fill-opacity=".35"/>
+    <circle cx="16" cy="20" r="10" fill="url(#${id})" stroke="${bordo}" stroke-width="1.6"/>
+    <circle cx="16" cy="20" r="7" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>
+    <text x="16" y="24" text-anchor="middle" font-size="11" font-weight="800" fill="#3a2a05" fill-opacity=".85">${posizione}</text></svg>`;
 }

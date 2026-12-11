@@ -1,3 +1,4 @@
+import { esc, testoDa } from "../../core/html.js";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   mostraToast,
@@ -11,7 +12,8 @@ import {
 } from "../../core/utils.js";
 import { cache } from "../../core/state.js";
 import { socket } from "../../core/socket.js";
-import { icona, iconaValore } from "../../core/icone.js";
+import { icona, iconaValore, medaglia } from "../../core/icone.js";
+import { magliaSquadra } from "../../core/maglie.js";
 import {
   htmlCampoEntita,
   attivaCampoEntita,
@@ -39,34 +41,36 @@ function risolviValore(colonna, valore) {
   if (valore === null || valore === undefined || valore === "") return "—";
   if (colonna.type === "squadra") {
     const s = cache.squadre.find((s) => s.id === valore);
-    if (!s) return valore;
-    return `${s.nazione_codice ? bandiera(s.nazione_codice, 16) + " " : ""}${s.nome}`;
+    if (!s) return esc(valore);
+    return `<span class="cella-maglia">${magliaSquadra(s, { taglia: 28 })}<span>${s.nazione_codice ? bandiera(s.nazione_codice, 16) + " " : ""}${esc(s.nome)}</span></span>`;
   }
   if (colonna.type === "corridore") {
     const c = cache.corridori.find((c) => c.id === valore);
-    if (!c) return valore;
+    if (!c) return esc(valore);
     const squadra = c.squadra_id
       ? cache.squadre.find((s) => s.id === c.squadra_id)
       : null;
     const motivo = MOTIVI_RITIRO_BREVE[c.motivo_ritiro] || "ritirato";
-    return `${c.nazione_codice ? bandiera(c.nazione_codice, 16) + " " : ""}${c.nome} ${c.cognome}${squadra ? ` <span class="testo-soft">· ${squadra.nome}</span>` : ""}${c.ritirato ? ` <span class="badge badge-ritirato">${motivo}</span>` : ""}`;
+    return `<span class="cella-maglia">${magliaSquadra(squadra, { taglia: 32, numero: c.numero_pettorale })}<span>${c.nazione_codice ? bandiera(c.nazione_codice, 16) + " " : ""}${esc(c.nome)} ${esc(c.cognome)}${squadra ? ` <span class="testo-soft">· ${esc(squadra.nome)}</span>` : ""}${c.ritirato ? ` <span class="badge badge-ritirato">${motivo}</span>` : ""}</span></span>`;
   }
+  if (colonna.key === "posizione" && medaglia(+valore))
+    return `<span class="medaglia-podio">${medaglia(+valore)}</span>`;
   if (colonna.type === "tappa") {
     const t = cache.tappe.find((t) => t.id === valore);
-    return t ? `Tappa ${t.numero_tappa}` : valore;
+    return t ? `Tappa ${t.numero_tappa}` : esc(valore);
   }
   if (colonna.type === "sponsor")
-    return cache.sponsor.find((s) => s.id === valore)?.nome ?? valore;
+    return esc(cache.sponsor.find((s) => s.id === valore)?.nome ?? valore);
   if (colonna.type === "select") {
-    return `<span class="badge badge-${valore}">${iconaValore(valore)}${String(valore).replace(/_/g, " ")}</span>`;
+    return `<span class="badge badge-${esc(valore)}">${iconaValore(valore)}${esc(String(valore).replace(/_/g, " "))}</span>`;
   }
-  if (colonna.type === "date") return formattaDataIt(valore);
-  return valore;
+  if (colonna.type === "date") return esc(formattaDataIt(valore));
+  return esc(valore);
 }
 
 function campoHtml(c, id, valore) {
   if (c.type === "select") {
-    return `<div class="field"><label>${c.label}</label><select id="${id}">
+    return `<div class="field"><label>${esc(c.label)}</label><select id="${id}">
       ${c.opzioni.map((o) => `<option value="${o}" ${valore === o ? "selected" : ""}>${o.replace(/_/g, " ")}</option>`).join("")}
     </select></div>`;
   }
@@ -75,7 +79,7 @@ function campoHtml(c, id, valore) {
   }
   const tipoInput =
     c.type === "number" ? "number" : c.type === "date" ? "date" : "text";
-  return `<div class="field"><label>${c.label}</label><input type="${tipoInput}" id="${id}" value="${valore ?? ""}"></div>`;
+  return `<div class="field"><label>${esc(c.label)}</label><input type="${tipoInput}" id="${id}" value="${esc(valore)}"></div>`;
 }
 
 export function montaListaConForm(contenitore, cfg) {
@@ -87,7 +91,7 @@ export function montaListaConForm(contenitore, cfg) {
     ${htmlBarraSelezione()}
     <div class="table-wrap">
       <table>
-        <thead><tr>${htmlThSelezione()}${cfg.colonne.map((c) => `<th>${c.label}</th>`).join("")}<th class="th-azioni"></th></tr></thead>
+        <thead><tr>${htmlThSelezione()}${cfg.colonne.map((c) => `<th>${esc(c.label)}</th>`).join("")}<th class="th-azioni"></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -104,9 +108,7 @@ export function montaListaConForm(contenitore, cfg) {
       cfg.colonne
         .slice(0, 2)
         .map((c) =>
-          String(risolviValore(c, r[c.key]) ?? "")
-            .replace(/<[^>]*>/g, "")
-            .trim(),
+          testoDa(risolviValore(c, r[c.key])),
         )
         .filter((v) => v && v !== "—")
         .join(" · ") || `#${id}`
@@ -126,9 +128,7 @@ export function montaListaConForm(contenitore, cfg) {
   function corrisponde(r) {
     if (!query) return true;
     return cfg.colonne.some((c) =>
-      String(risolviValore(c, r[c.key]) ?? "")
-        .replace(/<[^>]*>/g, "")
-        .toLowerCase()
+      testoDa(risolviValore(c, r[c.key])).toLowerCase()
         .includes(query),
     );
   }
@@ -139,7 +139,7 @@ export function montaListaConForm(contenitore, cfg) {
       righe
         .map(
           (r) => `
-      <tr>
+      <tr class="${r.posizione >= 1 && r.posizione <= 3 ? `riga-podio podio-${r.posizione}` : ""}">
         ${htmlTdSelezione(r.id)}
         ${cfg.colonne.map((c) => `<td>${risolviValore(c, r[c.key])}</td>`).join("")}
         <td class="td-azioni">

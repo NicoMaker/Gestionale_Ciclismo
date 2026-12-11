@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Giro Rosa — Gestionale Ciclismo</title>
+    <title>Giro d'Italia — Gestionale Ciclismo</title>
     <meta name="color-scheme" content="light dark" />
     <!-- Applica tema/accento/densità salvati prima del primo paint (niente flash chiaro→scuro) -->
     <script>
@@ -23,42 +23,22 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/base/variabili.css" />
-    <link rel="stylesheet" href="css/base/layout.css" />
-    <link rel="stylesheet" href="css/componenti/icone.css" />
-    <link rel="stylesheet" href="css/componenti/dashboard.css" />
-    <link rel="stylesheet" href="css/componenti/ricerca.css" />
-    <link rel="stylesheet" href="css/componenti/tabella.css" />
-    <link rel="stylesheet" href="css/componenti/squadre-cards.css" />
-    <link rel="stylesheet" href="css/componenti/sotto-schede.css" />
-    <link rel="stylesheet" href="css/componenti/autocomplete-nazioni.css" />
-    <link rel="stylesheet" href="css/componenti/modal.css" />
-    <link rel="stylesheet" href="css/componenti/rosa-squadra.css" />
-    <link rel="stylesheet" href="css/componenti/dettaglio-corridore.css" />
-    <link rel="stylesheet" href="css/componenti/toast.css" />
-    <link rel="stylesheet" href="css/componenti/selezione-multipla.css" />
-    <link rel="stylesheet" href="css/rifiniture.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/componenti.css" />
     <link rel="stylesheet" href="css/moderno.css" />
-    <link rel="stylesheet" href="css/premium.css" />
-    <link rel="stylesheet" href="css/extra.css" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta
       name="description"
       content="Gestionale per tappe, corridori, squadre e classifiche ciclistiche in tempo reale."
     />
-    <meta name="theme-color" content="#f0247f" />
+    <meta name="theme-color" content="#d81b74" />
   </head>
   <body>
     <div class="frame">
       <aside class="sidebar">
         <div class="brand">
-          <span class="brand-icon" aria-hidden="true"
-            ><svg viewBox="0 0 24 24">
-              <circle cx="6" cy="17" r="3"></circle>
-              <circle cx="18" cy="17" r="3"></circle>
-              <path d="M6 17l4-8h4l4 8M10 9 8 5h3M10 9l4 4"></path></svg
-          ></span>
+          <span class="brand-logo" aria-hidden="true"></span>
           <div class="brand-testo">
             <span class="brand-mark">GIRO</span>
             <span class="brand-sub">gestionale tappe</span>
@@ -225,6 +205,10 @@
           </button>
 
           <span class="nav-title">Classifiche</span>
+          <button class="nav-item" data-view="classifiche-maglie">
+            <svg viewBox="0 0 24 24" class="nav-icon"><path d="M8 3 4 6l-2 5 4 2v8h12v-8l4-2-2-5-4-3-2 2h-4z" stroke-linejoin="round"/></svg>
+            <span>Le maglie</span>
+          </button>
           <button class="nav-item" data-view="classifiche-tempo">
             <svg viewBox="0 0 24 24" class="nav-icon">
               <path d="M5 20 V13 M12 20 V6 M19 20 V10" stroke-linecap="round" />
@@ -259,7 +243,7 @@
                 stroke-linecap="round"
               />
             </svg>
-            <span>Scalatori GPM (maglia verde)</span>
+            <span>Scalatori GPM (maglia azzurra)</span>
           </button>
           <button class="nav-item" data-view="classifiche-squadre">
             <svg viewBox="0 0 24 24" class="nav-icon">
@@ -378,6 +362,7 @@
       </aside>
 
       <main class="content">
+        <div class="giro-banda" id="giroBanda"></div>
         <header class="topbar" id="topbar">
           <button
             class="menu-toggle"
@@ -416,7 +401,7 @@
                 risultato.
               </p>
             </div>
-            <span class="badge badge-numero">Stagione 2025</span>
+            
           </div>
           <div class="griglia-statistiche">
             <div class="statistica">
@@ -465,6 +450,7 @@
         <section class="view" id="view-risultati-traguardi"></section>
         <section class="view" id="view-risultati-gpm"></section>
 
+        <section class="view" id="view-classifiche-maglie"></section>
         <section class="view" id="view-classifiche-tempo"></section>
         <section class="view" id="view-classifiche-punti"></section>
         <section class="view" id="view-classifiche-giovani"></section>

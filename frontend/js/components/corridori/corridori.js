@@ -1,3 +1,4 @@
+import { esc, coloreSicuro } from "../../core/html.js";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   apriModal,
@@ -18,6 +19,8 @@ import {
   garantisciNazioni,
   garantisciTappe,
 } from "../../core/state.js";
+import { magliaLeader } from "../../core/maglie.js";
+import { magliaCorridore, suCambioLeader } from "../../core/leader.js";
 import { socket } from "../../core/socket.js";
 import { montaListaConForm } from "../tabella-dati/tabella-dati.js";
 import {
@@ -89,7 +92,7 @@ export function badgeStato(c) {
   const daTappa = c.ritirato_tappa_numero
     ? ` dalla tappa ${c.ritirato_tappa_numero}`
     : "";
-  return `<span class="badge badge-ritirato badge-ritirato-${c.motivo_ritiro || "altro"}" title="${motivo}${daTappa}">${icona(iconaMotivo)}${motivo}${daTappa}</span>`;
+  return `<span class="badge badge-ritirato badge-ritirato-${esc(c.motivo_ritiro || "altro")}" title="${motivo}${daTappa}">${icona(iconaMotivo)}${motivo}${daTappa}</span>`;
 }
 
 function disegnaElenco() {
@@ -110,11 +113,11 @@ function disegnaElenco() {
         return `
     <tr class="${c.ritirato ? "riga-ritirato" : ""}">
       ${htmlTdSelezione(c.id)}
-      <td><span class="badge badge-pettorale">${c.numero_pettorale ?? "—"}</span></td>
-      <td><strong>${c.nome} ${c.cognome}</strong></td>
+      <td>${magliaCorridore(c.id, c.squadra_id, { taglia: 44, numero: c.numero_pettorale })}</td>
+      <td><strong>${esc(c.nome)} ${esc(c.cognome)}</strong></td>
       <td>${eta != null ? `${eta} anni` : "—"}${giovane ? ' <span class="badge badge-giovane" title="Rientra nella classifica giovani (maglia bianca)">maglia bianca</span>' : ""}</td>
-      <td>${c.nazione_codice ? `<span class="bandiera">${bandiera(c.nazione_codice)}</span>${c.nazione_nome}` : "—"}</td>
-      <td>${c.squadra_nome ? `${c.squadra_nazione_codice ? `<span class="bandiera">${bandiera(c.squadra_nazione_codice)}</span>` : ""}<span class="dot-colore" style="background:${c.squadra_colore || "#999"}"></span>${c.squadra_nome}` : "—"}</td>
+      <td>${c.nazione_codice ? `<span class="bandiera">${bandiera(c.nazione_codice)}</span>${esc(c.nazione_nome)}` : "—"}</td>
+      <td>${c.squadra_nome ? `${c.squadra_nazione_codice ? `<span class="bandiera">${bandiera(c.squadra_nazione_codice)}</span>` : ""}<span class="dot-colore" style="background:${coloreSicuro(c.squadra_colore, "#999999")}"></span>${esc(c.squadra_nome)}` : "—"}</td>
       <td>${badgeStato(c)}</td>
       <td class="td-azioni">
         <button class="btn-icon" title="vedi dettaglio" data-dettaglio="${c.id}">${icona("occhio")}</button>
@@ -191,8 +194,8 @@ export async function apriFormCorridore(corridoreEsistente, opzioni) {
   apriModal(`
     <h2>${corridoreEsistente ? "Modifica corridore" : "Nuovo corridore"}</h2>
     <div class="field-row">
-      <div class="field"><label>Nome</label><input id="c_nome" value="${c.nome ?? ""}"></div>
-      <div class="field"><label>Cognome</label><input id="c_cognome" value="${c.cognome ?? ""}"></div>
+      <div class="field"><label>Nome</label><input id="c_nome" value="${esc(c.nome ?? "")}"></div>
+      <div class="field"><label>Cognome</label><input id="c_cognome" value="${esc(c.cognome ?? "")}"></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Pettorale</label><input type="number" id="c_pettorale" value="${c.numero_pettorale ?? ""}"></div>
@@ -223,7 +226,7 @@ export async function apriFormCorridore(corridoreEsistente, opzioni) {
           .sort((a, b) => a.numero_tappa - b.numero_tappa)
           .map(
             (t) =>
-              `<option value="${t.numero_tappa}" ${t.numero_tappa === c.ritirato_tappa_numero ? "selected" : ""}>Tappa ${t.numero_tappa} — ${t.nome}</option>`,
+              `<option value="${t.numero_tappa}" ${t.numero_tappa === c.ritirato_tappa_numero ? "selected" : ""}>Tappa ${t.numero_tappa} — ${esc(t.nome)}</option>`,
           )
           .join("")}
       </select>
@@ -239,7 +242,7 @@ export async function apriFormCorridore(corridoreEsistente, opzioni) {
           .join("")}
       </select>
     </div>
-    <div class="field"><label>Note (opzionale)</label><input id="c_rit_note" placeholder="es. caduta al km 80, frattura al polso" value="${(c.note_ritiro ?? "").replace(/"/g, "&quot;")}"></div>
+    <div class="field"><label>Note (opzionale)</label><input id="c_rit_note" placeholder="es. caduta al km 80, frattura al polso" value="${esc(c.note_ritiro)}"></div>
     <p style="color:var(--testo-soft);font-size:12.5px;margin:2px 0 0;">Per far rientrare in gara il corridore usa "riammetti" dall'elenco, non questo modulo.</p>
     `
         : ""
@@ -409,7 +412,7 @@ export function apriFormRitiro(corridore, opzioni = {}) {
   const notePreselezionate = modifica ? (c.note_ritiro ?? "") : "";
 
   apriModal(`
-    <h2>${modifica ? "Modifica ritiro" : "Segna ritiro"} — ${c.nome} ${c.cognome}</h2>
+    <h2>${modifica ? "Modifica ritiro" : "Segna ritiro"} — ${esc(c.nome)} ${esc(c.cognome)}</h2>
     <p style="color:var(--testo-soft);font-size:13.5px;margin:-6px 0 16px;">
       ${
         modifica
@@ -426,7 +429,7 @@ export function apriFormRitiro(corridore, opzioni = {}) {
           .sort((a, b) => a.numero_tappa - b.numero_tappa)
           .map(
             (t) =>
-              `<option value="${t.numero_tappa}" ${t.numero_tappa === numeroPreselezionato ? "selected" : ""}>Tappa ${t.numero_tappa} — ${t.nome}</option>`,
+              `<option value="${t.numero_tappa}" ${t.numero_tappa === numeroPreselezionato ? "selected" : ""}>Tappa ${t.numero_tappa} — ${esc(t.nome)}</option>`,
           )
           .join("")}
       </select>
@@ -442,7 +445,7 @@ export function apriFormRitiro(corridore, opzioni = {}) {
           .join("")}
       </select>
     </div>
-    <div class="field"><label>Note (opzionale)</label><input id="rit_note" placeholder="es. caduta al km 80, frattura al polso" value="${notePreselezionate.replace(/"/g, "&quot;")}"></div>
+    <div class="field"><label>Note (opzionale)</label><input id="rit_note" placeholder="es. caduta al km 80, frattura al polso" value="${esc(notePreselezionate)}"></div>
     <div class="modal-actions">
       <button class="btn-secondary" id="rit_annulla">annulla</button>
       <button class="btn-primary" id="rit_conferma">${modifica ? "salva modifiche" : "conferma ritiro"}</button>
@@ -492,13 +495,13 @@ export async function riammettiCorridore(corridoreId, opzioni = {}) {
   } else mostraToast(await erroreDaResponse(res, "Impossibile riammettere"));
 }
 
-function htmlMaglia(nome, coloreVar, posizione) {
+function htmlMaglia(tipo, nome, posizione) {
   const testo = posizione
     ? `${posizione.posizione}° / ${posizione.totale}`
     : "non in classifica";
   return `
-    <div class="banner-maglia dettaglio-maglia" style="--colore-maglia:${coloreVar};">
-      <span class="maglia-dot"></span>
+    <div class="banner-maglia dettaglio-maglia">
+      ${magliaLeader(tipo, { taglia: 44 })}
       <div>
         <strong>${testo}</strong>
         <span class="maglia-label">${nome}</span>
@@ -511,9 +514,9 @@ export async function apriDettaglioCorridore(corridoreId) {
   const c = cache.corridori.find((c) => c.id === corridoreId);
   if (!c) return;
   apriModal(`
-    <h2>${c.nazione_codice ? bandiera(c.nazione_codice, 20) + " " : ""}${c.nome} ${c.cognome}</h2>
+    <h2 class="titolo-maglia">${magliaCorridore(c.id, c.squadra_id, { taglia: 56, numero: c.numero_pettorale })}${c.nazione_codice ? bandiera(c.nazione_codice, 20) + " " : ""}${esc(c.nome)} ${esc(c.cognome)}</h2>
     <p style="color:var(--testo-soft);margin-top:-8px;margin-bottom:16px;">
-      ${c.numero_pettorale ? `Pettorale #${c.numero_pettorale} · ` : ""}${c.squadra_nome ?? "senza squadra"}
+      ${c.numero_pettorale ? `Pettorale #${c.numero_pettorale} · ` : ""}${esc(c.squadra_nome ?? "senza squadra")}
       ${badgeStato(c)}
     </p>
     <div id="dettaglioMaglie" class="dettaglio-maglie">Caricamento posizioni in classifica…</div>
@@ -535,28 +538,13 @@ export async function apriDettaglioCorridore(corridoreId) {
   const corpoBody = document.getElementById("dettaglioTappeBody");
   if (!dati || !maglie || !corpoBody) return; // il modale è stato chiuso nel frattempo
 
+  const { classifiche } = dati;
   maglie.innerHTML =
-    htmlMaglia(
-      "maglia rosa (generale)",
-      "var(--rosa-maglia)",
-      dati.classifiche.generale,
-    ) +
-    htmlMaglia(
-      "maglia ciclamino (punti)",
-      "var(--viola)",
-      dati.classifiche.punti,
-    ) +
-    htmlMaglia(
-      "maglia verde (montagna)",
-      "var(--verde-montagna)",
-      dati.classifiche.montagna,
-    ) +
-    (dati.classifiche.giovani
-      ? htmlMaglia(
-          "maglia bianca (giovani)",
-          "var(--bianca-maglia)",
-          dati.classifiche.giovani,
-        )
+    htmlMaglia("generale", "maglia rosa (generale)", classifiche.generale) +
+    htmlMaglia("punti", "maglia ciclamino (punti)", classifiche.punti) +
+    htmlMaglia("montagna", "maglia azzurra (montagna)", classifiche.montagna) +
+    (classifiche.giovani
+      ? htmlMaglia("giovani", "maglia bianca (giovani)", classifiche.giovani)
       : "");
 
   corpoBody.innerHTML =
@@ -565,9 +553,9 @@ export async function apriDettaglioCorridore(corridoreId) {
         (r) => `
     <tr>
       <td><span class="badge badge-numero">${r.numero_tappa}</span></td>
-      <td>${r.tappa_nome} <span class="testo-soft">(${r.partenza} → ${r.arrivo})</span></td>
+      <td>${esc(r.tappa_nome)} <span class="testo-soft">(${esc(r.partenza)} → ${esc(r.arrivo)})</span></td>
       <td>${r.posizione ?? "—"}</td>
-      <td>${r.tempo ?? "—"}</td>
+      <td>${esc(r.tempo ?? "—")}</td>
       <td>${r.punti ?? 0}</td>
     </tr>
   `,
@@ -594,6 +582,7 @@ function renderBiciclette(corpo) {
 // init, così ogni pagina mostra solo la propria funzionalità.
 export function initElenco(container) {
   renderElenco(container);
+  suCambioLeader(disegnaElenco);
   socket.on("corridori:aggiornati", ricaricaElenco);
 }
 

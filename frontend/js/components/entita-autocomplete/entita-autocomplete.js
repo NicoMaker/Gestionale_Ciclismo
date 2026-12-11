@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 // Campo di ricerca con autocompletamento generico, riusabile per qualunque
 // selezione di entità (squadra, corridore, tappa, sponsor) al posto delle
 // lunghissime <select> semplici, difficili da usare con molte righe.
@@ -148,8 +149,8 @@ export function attivaCampoEntita(idPrefix, tipo, valoreIniziale, opzioni) {
       ? risultati
           .map(
             (e) => `
-          <div class="autocomplete-item" data-id="${e.id}" data-testo="${e.label.replace(/"/g, "&quot;")}">
-            ${e.flagCodice ? `<span class="bandiera">${bandiera(e.flagCodice)}</span>` : ""} ${e.label}
+          <div class="autocomplete-item" data-id="${e.id}" data-testo="${esc(e.label)}">
+            ${e.flagCodice ? `<span class="bandiera">${bandiera(e.flagCodice)}</span>` : ""} ${esc(e.label)}
           </div>
         `,
           )

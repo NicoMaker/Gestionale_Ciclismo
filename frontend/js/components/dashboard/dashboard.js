@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { apiGet } from "../../core/api.js";
 import {
   cache,
@@ -7,22 +8,16 @@ import {
   caricaNazioni,
   garantisciSponsor,
 } from "../../core/state.js";
+import { magliaLeader, magliaSquadra, MAGLIE_LEADER } from "../../core/maglie.js";
+import { leader, magliaPosizione, suCambioLeader } from "../../core/leader.js";
 import { socket } from "../../core/socket.js";
-import { icona, iconaValore } from "../../core/icone.js";
-import { formattaDataIt, bandiera } from "../../core/utils.js";
+import { icona, iconaValore, medaglia } from "../../core/icone.js";
+import { formattaDataIt, bandiera, annoRiferimentoGara } from "../../core/utils.js";
 
 let container = null;
 let controlliCache = [];
 let classifiche = { tempo: [], punti: [], montagna: [] };
 
-const esc = (v) =>
-  String(v ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const COLORI_TIPO = {
   pianura: "#10b981",
   collina: "#f59e0b",
@@ -66,20 +61,20 @@ function podio(lista) {
   return `<div class="podio-dash">${ordine
     .map((i) => {
       const c = lista[i];
-      return `<div class="podio-pos pos-${i + 1}"><div class="podio-avatar" style="--c:${esc(c.squadra_colore || "#e91e78")}">${esc((c.nome || "?")[0])}${esc((c.cognome || "")[0])}</div>
+      return `<div class="podio-pos pos-${i + 1} podio-${i + 1}"><span class="podio-medaglia">${medaglia(i + 1)}</span>${magliaPosizione("generale", i + 1, c, { taglia: i === 0 ? 76 : 60, numero: c.numero_pettorale })}
       <b>${esc(c.nome)} ${esc(c.cognome)}</b><small>${esc(c.squadra_nome || "")}</small>
       <span class="podio-tempo">${i === 0 ? esc(c.tempo_totale) : esc(c.distacco)}</span><div class="podio-base">${i + 1}</div></div>`;
     })
     .join("")}</div>`;
 }
 
-function miniClassifica(lista, campo, unita) {
+function miniClassifica(lista, campo, unita, tipo) {
   if (!lista.length) return `<p class="testo-soft">Nessun dato.</p>`;
   const max = Math.max(...lista.slice(0, 5).map((r) => r[campo] || 0), 1);
   return lista
     .slice(0, 5)
     .map(
-      (r, i) => `<div class="mini-riga"><span class="mini-pos">${i + 1}</span>
+      (r, i) => `<div class="mini-riga ${i < 3 ? `podio-${i + 1} mini-podio` : ""}"><span class="mini-pos">${medaglia(i + 1) ?? i + 1}</span>${magliaPosizione(tipo, i + 1, r, { taglia: 34 })}
     <div class="mini-info"><b>${esc(r.nome)} ${esc(r.cognome)}</b><small>${esc(r.squadra_nome || "")}</small>
     <div class="mini-barra"><i style="width:${((r[campo] || 0) / max) * 100}%"></i></div></div>
     <span class="mini-val">${fmt(r[campo])} <small>${unita}</small></span></div>`,
@@ -106,6 +101,26 @@ function profiloStagione(tappe) {
       .join(
         "",
       )}<span class="testo-soft">dislivello (m) per tappa · colori = tipo</span></div>`;
+}
+
+// le cinque maglie, chi le indossa e il dato che conta
+function datoMaglia(tipo, l) {
+  if (!l) return "";
+  if (tipo === "punti" || tipo === "montagna") return `${fmt(l.punti_totali)} pt`;
+  return l.distacco === "00:00:00" ? l.tempo_totale : `${l.tempo_totale} · ${l.distacco}`;
+}
+
+function maglieLeader() {
+  return Object.keys(MAGLIE_LEADER)
+    .map((tipo) => {
+      const l = leader[tipo];
+      const chi = tipo === "squadre" ? l?.squadra_nome : l && `${l.nome} ${l.cognome}`;
+      const colore = tipo === "squadre" && l?.squadra_colore ? l.squadra_colore : MAGLIE_LEADER[tipo].colore;
+      const maglia = tipo === "squadre" && l ? magliaSquadra(l, { taglia: 72 }) : magliaLeader(tipo, { taglia: 72, numero: l?.numero_pettorale });
+      return `<figure class="maglia-scheda" style="--maglia:${colore}" data-quick-view="classifiche-maglie">${maglia}
+        <figcaption><span>${MAGLIE_LEADER[tipo].nome}</span><b>${esc(chi || "da assegnare")}</b>${l ? `<small>${esc(datoMaglia(tipo, l))}</small>` : ""}</figcaption></figure>`;
+    })
+    .join("");
 }
 
 function prossimaTappa() {
@@ -146,7 +161,7 @@ function render() {
   container.innerHTML = `
     <div class="view-head dashboard-heading">
       <div>
-        <span class="eyebrow">CENTRO OPERATIVO · STAGIONE 2025</span>
+        <span class="eyebrow">CENTRO OPERATIVO · STAGIONE ${annoRiferimentoGara(cache.tappe)}</span>
         <h1>${icona("diretta", "view-icon")}Dashboard</h1>
         <p>Colpo d'occhio sulla corsa: tappe, corridori, squadre e controlli antidoping in tempo reale.</p>
       </div>
@@ -158,7 +173,7 @@ function render() {
         ? `<div class="banner-maglia" style="margin-bottom:20px;">
             <span class="maglia-dot"></span>
             <div>
-              <strong>Tappa ${inCorso.numero_tappa} in corso — ${inCorso.partenza} → ${inCorso.arrivo}</strong>
+              <strong>Tappa ${inCorso.numero_tappa} in corso — ${esc(inCorso.partenza)} → ${esc(inCorso.arrivo)}</strong>
               <span class="maglia-label">diretta live · ${formattaDataIt(inCorso.data)}</span>
             </div>
           </div>`
@@ -201,12 +216,14 @@ function render() {
       </div>
     </div>
 
+    <div class="card maglie-leader">${maglieLeader()}</div>
+
     <div class="dash-grid">
       <div class="card dash-span2"><h3>Maglia rosa · classifica generale</h3><div id="dashPodio"></div></div>
       <div class="card"><h3>Avanzamento stagione</h3><div id="dashAvanzamento"></div></div>
       <div class="card dash-span3"><h3>Profilo della stagione</h3><div id="dashProfilo"></div></div>
       <div class="card"><h3>Punti · maglia ciclamino</h3><div id="dashPunti"></div></div>
-      <div class="card"><h3>Gran premio della montagna</h3><div id="dashMontagna"></div></div>
+      <div class="card"><h3>Gran premio della montagna · maglia azzurra</h3><div id="dashMontagna"></div></div>
       <div class="card"><h3>Controlli antidoping</h3><div id="dashDoping"></div></div>
     </div>
 
@@ -236,7 +253,7 @@ function render() {
     boxProssima.innerHTML = `
       <h3 style="margin-bottom:10px;">Prossima tappa</h3>
       <p class="testo-soft" style="margin-bottom:12px;">
-        Tappa ${prossima.numero_tappa} — ${prossima.partenza} → ${prossima.arrivo}
+        Tappa ${prossima.numero_tappa} — ${esc(prossima.partenza)} → ${esc(prossima.arrivo)}
       </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <span class="badge badge-${prossima.stato}">${iconaValore(prossima.stato)}${prossima.stato.replace("_", " ")}</span>
@@ -263,7 +280,7 @@ function render() {
             .map(
               (s) => `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bordo,#eee);">
-        <span><span class="dot-colore" style="background:${s.colore || "#e6197f"}"></span>${s.nome}${s.nazione_codice ? ` ${bandiera(s.nazione_codice, 15)}` : ""}</span>
+        <span>${magliaSquadra(s, { taglia: 28 })} ${esc(s.nome)}${s.nazione_codice ? ` ${bandiera(s.nazione_codice, 15)}` : ""}</span>
         <span class="testo-soft">${s.numero_corridori ?? 0} corridori</span>
       </div>`,
             )
@@ -290,10 +307,10 @@ function render() {
     `<div class="avanz">${anello(perc, "tappe")}<div><b>${tappeConcluse}</b> / ${totaleTappe} tappe<br><b>${fmt(Math.round(kmFatti))}</b> / ${fmt(Math.round(kmTot))} km<br><span class="testo-soft">${inCorso ? "Tappa in corso" : prossima ? "Prossima: tappa " + prossima.numero_tappa : "Stagione conclusa"}</span></div></div>`,
   );
   set("dashProfilo", profiloStagione(cache.tappe));
-  set("dashPunti", miniClassifica(classifiche.punti, "punti_totali", "pt"));
+  set("dashPunti", miniClassifica(classifiche.punti, "punti_totali", "pt", "punti"));
   set(
     "dashMontagna",
-    miniClassifica(classifiche.montagna, "punti_totali", "pt"),
+    miniClassifica(classifiche.montagna, "punti_totali", "pt", "montagna"),
   );
   const conta = (e) => controlliCache.filter((c) => c.esito === e).length;
   set(
@@ -328,6 +345,7 @@ async function ricaricaControlli() {
 
 export function init(cont) {
   container = cont;
+  suCambioLeader(render);
   render();
 
   Promise.all([

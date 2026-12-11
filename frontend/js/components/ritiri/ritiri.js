@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 // "Ritiri" prima esisteva come sotto-scheda duplicata sia dentro
 // "Risultati" sia dentro "Classifiche" (stessa identica funzionalità:
 // elenco dei corridori ritirati, nuovo ritiro, modifica dati del ritiro,
@@ -80,11 +81,11 @@ function disegnaRitiri() {
         (c) => `
     <tr class="riga-ritirato">
       <td><span class="badge badge-pettorale">${c.numero_pettorale ?? "—"}</span></td>
-      <td><strong>${c.nazione_codice ? bandiera(c.nazione_codice, 16) + " " : ""}${c.nome} ${c.cognome}</strong></td>
-      <td>${c.squadra_nome ? `${c.squadra_nazione_codice ? bandiera(c.squadra_nazione_codice, 16) + " " : ""}${c.squadra_nome}` : "—"}</td>
+      <td><strong>${c.nazione_codice ? bandiera(c.nazione_codice, 16) + " " : ""}${esc(c.nome)} ${esc(c.cognome)}</strong></td>
+      <td>${c.squadra_nome ? `${c.squadra_nazione_codice ? bandiera(c.squadra_nazione_codice, 16) + " " : ""}${esc(c.squadra_nome)}` : "—"}</td>
       <td>${c.ritirato_tappa_numero ? `Tappa ${c.ritirato_tappa_numero}` : "—"}</td>
       <td>${badgeStato(c)}</td>
-      <td>${c.note_ritiro ?? "—"}</td>
+      <td>${esc(c.note_ritiro ?? "—")}</td>
       <td class="td-azioni">
         <button class="btn-icon" title="modifica dati del ritiro" data-modifica-ritiro="${c.id}">${icona("modifica")}</button>
         <button class="btn-icon" title="riammetti in gara" data-riammetti="${c.id}">${icona("ripristina")}</button>

@@ -1,3 +1,4 @@
+import { esc, coloreSicuro } from "../../core/html.js";
 import { apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   apriModal,
@@ -19,6 +20,14 @@ import {
   garantisciCorridori,
   garantisciTappe,
 } from "../../core/state.js";
+import { magliaSquadra } from "../../core/maglie.js";
+import {
+  magliaCorridore,
+  magliaDiSquadra,
+  maglieSquadra,
+  htmlMaglieLeader,
+  suCambioLeader,
+} from "../../core/leader.js";
 import { socket } from "../../core/socket.js";
 import { montaListaConForm } from "../tabella-dati/tabella-dati.js";
 import {
@@ -87,11 +96,15 @@ function disegnaElenco() {
     filtrate
       .map(
         (s) => `
-    <div class="squadra-card" style="border-top-color:${s.colore || "#e6197f"}">
+    <div class="squadra-card" style="--colore-squadra:${coloreSicuro(s.colore)}">
       ${htmlCheckSelezione(s.id)}
-      <h3><span class="dot-colore" style="background:${s.colore || "#e6197f"}"></span>${s.nome}</h3>
-      <p>${s.nazione_codice ? `<span class="bandiera">${bandiera(s.nazione_codice)}</span>${s.nazione_nome}` : "nazione non specificata"}</p>
+      <div class="squadra-testa">
+        ${magliaSquadra(s, { taglia: 84 })}
+        <h3>${esc(s.nome)}</h3>
+      </div>
+      <p>${s.nazione_codice ? `<span class="bandiera">${bandiera(s.nazione_codice)}</span>${esc(s.nazione_nome)}` : "nazione non specificata"}</p>
       <p class="conteggio-corridori">${icona("bici")}${s.numero_corridori ?? 0} corridori in rosa${s.numero_corridori && s.numero_corridori !== s.numero_corridori_in_gara ? ` · ${s.numero_corridori_in_gara ?? 0} in gara` : ""}</p>
+      ${htmlVincitori(s.id)}
       <div class="row">
         <button class="btn-secondary btn-piccolo" data-rosa="${s.id}">${icona("bici")}vedi rosa</button>
         <button class="btn-icon" title="modifica" data-modifica="${s.id}">${icona("modifica")}</button>
@@ -125,8 +138,17 @@ function disegnaElenco() {
     );
 }
 
+// maglie di leader conquistate dai corridori (o dalla squadra stessa)
+function htmlVincitori(squadraId) {
+  const rosa = cache.corridori.filter((c) => c.squadra_id === squadraId);
+  const maglie = maglieSquadra(squadraId, rosa);
+  return maglie.length
+    ? `<div class="maglie-vinte"><span>In testa:</span>${htmlMaglieLeader(maglie, 34)}</div>`
+    : "";
+}
+
 async function ricaricaElenco() {
-  await caricaSquadre();
+  await Promise.all([caricaSquadre(), garantisciCorridori()]);
   disegnaElenco();
 }
 
@@ -134,10 +156,10 @@ function apriFormSquadra(squadraEsistente) {
   const s = squadraEsistente || {};
   apriModal(`
     <h2>${squadraEsistente ? "Modifica squadra" : "Nuova squadra"}</h2>
-    <div class="field"><label>Nome squadra</label><input id="s_nome" value="${s.nome ?? ""}"></div>
+    <div class="field"><label>Nome squadra</label><input id="s_nome" value="${esc(s.nome ?? "")}"></div>
     <div class="field-row">
       ${htmlCampoNazione("s_naz", "Nazione")}
-      <div class="field"><label>Colore</label><input type="color" id="s_colore" value="${s.colore ?? "#e6197f"}"></div>
+      <div class="field"><label>Colore</label><input type="color" id="s_colore" value="${coloreSicuro(s.colore)}"></div>
     </div>
     <div class="modal-actions">
       <button class="btn-secondary" id="s_annulla">annulla</button>
@@ -201,7 +223,7 @@ function apriRosaSquadra(squadra) {
   squadraRosaId = squadra.id;
   queryRosa = "";
   apriModal(`
-    <h2>Rosa — ${squadra.nome}</h2>
+    <h2 class="titolo-maglia">${magliaSquadra(squadra, { taglia: 56 })}Rosa — ${esc(squadra.nome)}</h2>
     <div class="subtab-head" style="margin-bottom:14px;">
       ${htmlCampoRicerca("cerca nella rosa...")}
       <button class="btn-secondary btn-piccolo" id="rosa_aggiungi">${icona("aggiungi")}aggiungi corridore</button>
@@ -257,9 +279,9 @@ function disegnaRosa() {
           : '<span class="badge badge-in-gara">in gara</span>';
         return `
       <div class="rosa-riga">
-        <span class="badge badge-pettorale">${c.numero_pettorale ?? "—"}</span>
+        ${magliaDiSquadra(c.squadra_id, { taglia: 52, numero: c.numero_pettorale })}
         <div class="rosa-info">
-          <div class="rosa-nome"><strong>${c.nome} ${c.cognome}</strong></div>
+          <div class="rosa-nome"><strong>${esc(c.nome)} ${esc(c.cognome)}</strong></div>
           <div class="rosa-meta">
             <span>${eta != null ? `${eta} anni` : "età —"}</span>
             ${giovane ? '<span class="badge badge-giovane">bianca</span>' : ""}
@@ -383,6 +405,7 @@ function renderAlloggi(corpo) {
 // indipendente con il proprio init.
 export function initElenco(container) {
   renderElenco(container);
+  suCambioLeader(disegnaElenco);
   socket.on("squadre:aggiornate", ricaricaElenco);
   // se un corridore viene aggiunto/modificato/spostato di squadra altrove
   // nell'app, la rosa aperta qui (se c'è) resta sempre allineata

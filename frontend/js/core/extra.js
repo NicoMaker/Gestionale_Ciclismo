@@ -29,11 +29,11 @@
 
   // --- pannello impostazioni + torna su ---
   const colori = {
-    rosa: "#ec1f80",
-    azzurro: "#0ea5e9",
-    verde: "#10b981",
-    viola: "#8b5cf6",
-    oro: "#f59e0b",
+    rosa: "#d81b74",
+    azzurro: "#0b79b5",
+    verde: "#0c7d5a",
+    viola: "#7048d8",
+    oro: "#a96406",
   };
   const pannello = el(
     "div",

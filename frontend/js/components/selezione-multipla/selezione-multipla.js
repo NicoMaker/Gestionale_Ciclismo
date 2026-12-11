@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 // Selezione multipla con checkbox + barra azioni ("elimina selezionati"),
 // come in Gestione Magazzino / Gestione Preventivi / Gestionale Fiscale.
 //
@@ -14,14 +15,6 @@ import {
 } from "../../core/utils.js";
 import { icona } from "../../core/icone.js";
 
-const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 /* ---------- HTML da inserire nei render dei componenti ---------- */
 

@@ -1,7 +1,7 @@
 // Service worker: network-first (i dati restano sempre freschi) con
 // fallback sulla cache, così l'app si apre anche offline.
-const VERSIONE = "giro-v2";
-const ASSET = ["/", "/favicon.svg", "/manifest.webmanifest"];
+const VERSIONE = "giro-v4";
+const ASSET = ["/", "/favicon.svg", "/img/logo-corsa.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(ASSET)));

@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { apiGet, apiPost, apiDelete } from "../../core/api.js";
 import {
   mostraToast,
@@ -110,7 +111,7 @@ function disegna() {
     <tr>
       ${htmlTdSelezione(v.id)}
       <td><span class="badge badge-numero">${v.etichetta}</span></td>
-      <td><strong>${v.descrizione}</strong></td>
+      <td><strong>${esc(v.descrizione)}</strong></td>
       <td>${formattaData(v.eliminato_il)}</td>
       <td>${badgeScadenza(v.giorni_rimanenti)}</td>
       <td class="td-azioni">

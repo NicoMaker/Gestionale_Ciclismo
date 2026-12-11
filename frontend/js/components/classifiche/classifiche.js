@@ -1,9 +1,12 @@
+import { esc } from "../../core/html.js";
 import { apiGet } from "../../core/api.js";
 import {
   htmlCampoRicerca,
   attivaCampoRicerca,
   bandiera,
 } from "../../core/utils.js";
+import { magliaLeader, magliaSquadra } from "../../core/maglie.js";
+import { cache } from "../../core/state.js";
 import { socket } from "../../core/socket.js";
 import { montaListaConForm } from "../tabella-dati/tabella-dati.js";
 import { medaglia } from "../../core/icone.js";
@@ -21,23 +24,38 @@ const stato = {
   squadre: { query: "", dati: [] },
 };
 
+// primo in classifica: la maglia di quella classifica; tutti gli altri: la maglia della propria squadra
+function magliaRiga(tipo, pos, r) {
+  const opz = { taglia: 36, numero: r.numero_pettorale };
+  if (pos === 1) return magliaLeader(tipo, opz);
+  const sq = cache.squadre.find((s) => s.id === r.squadra_id) ?? { colore: r.squadra_colore, id: r.squadra_id, nome: r.squadra_nome };
+  return magliaSquadra(sq, opz);
+}
+
+// squadra con la propria maglia: anche chi guida la classifica mostra a quale squadra appartiene
+function cellaSquadra(r) {
+  if (!r.squadra_nome) return "—";
+  const sq = cache.squadre.find((s) => s.id === r.squadra_id) ?? { colore: r.squadra_colore, id: r.squadra_id, nome: r.squadra_nome };
+  return `<span class="cella-maglia">${magliaSquadra(sq, { taglia: 26 })}<span>${esc(r.squadra_nome)}</span></span>`;
+}
+
 // bandiera inline davanti al nome, se il corridore/la squadra ha una nazione nota
 function bandieraInline(codiceIso2) {
   return codiceIso2 ? `${bandiera(codiceIso2, 16)} ` : "";
 }
 
-function bannerMaglia(leader, coloreVar, etichetta, bordoExtra) {
+function bannerMaglia(leader, tipo, etichetta) {
   if (!leader) return "";
-  const nomeSquadra = leader.squadra_nome ?? "—";
+  const nomeSquadra = esc(leader.squadra_nome ?? "—");
   const nomeCompleto = leader.nome
-    ? `${leader.nome} ${leader.cognome}`
-    : leader.squadra_nome;
+    ? `${esc(leader.nome)} ${esc(leader.cognome)}`
+    : esc(leader.squadra_nome);
   const sottotitolo = leader.nome
     ? nomeSquadra
     : `${leader.corridori_contati ?? 0} corridori in classifica`;
   return `
-    <div class="banner-maglia" style="--colore-maglia:${coloreVar};">
-      <span class="maglia-dot"${bordoExtra ? ' style="border:2px solid var(--bordo);"' : ""}></span>
+    <div class="banner-maglia">
+      ${magliaLeader(tipo, { taglia: 64, numero: leader.numero_pettorale })}
       <div>
         <strong>${bandieraInline(leader.nazione_codice)}${nomeCompleto}</strong>
         <span class="maglia-label">indossa la ${etichetta} — ${sottotitolo}</span>
@@ -75,7 +93,7 @@ function disegnaTempo() {
   if (banner)
     banner.innerHTML = bannerMaglia(
       dati[0],
-      "var(--rosa-maglia)",
+      "generale",
       "maglia rosa",
     );
   const filtrati = dati.filter((r) => {
@@ -90,10 +108,10 @@ function disegnaTempo() {
         const pos = dati.indexOf(r) + 1;
         const m = medaglia(pos);
         return `
-    <tr class="${pos <= 3 ? "riga-podio" : ""}">
+    <tr class="${pos <= 3 ? `riga-podio podio-${pos}` : ""}">
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : pos}</td>
-      <td><strong>${bandieraInline(r.nazione_codice)}${r.nome} ${r.cognome}</strong></td>
-      <td>${r.squadra_nome ?? "—"}</td>
+      <td><span class="cella-maglia">${magliaRiga("generale", pos, r)}<strong>${bandieraInline(r.nazione_codice)}${esc(r.nome)} ${esc(r.cognome)}</strong></span></td>
+      <td>${cellaSquadra(r)}</td>
       <td>${r.tappe_disputate}</td>
       <td>${r.abbuono_secondi ? `<span class="badge badge-abbuono" title="Secondi guadagnati per posizioni di tappa">-${r.abbuono_secondi}s</span>` : "—"}</td>
       <td><span class="badge badge-codice">${r.tempo_totale}</span></td>
@@ -139,7 +157,7 @@ function disegnaPunti() {
   if (banner)
     banner.innerHTML = bannerMaglia(
       dati[0],
-      "var(--viola)",
+      "punti",
       "maglia ciclamino",
     );
   const filtrati = dati.filter((r) => {
@@ -154,10 +172,10 @@ function disegnaPunti() {
         const pos = dati.indexOf(r) + 1;
         const m = medaglia(pos);
         return `
-    <tr class="${pos <= 3 ? "riga-podio" : ""}">
+    <tr class="${pos <= 3 ? `riga-podio podio-${pos}` : ""}">
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : pos}</td>
-      <td><strong>${bandieraInline(r.nazione_codice)}${r.nome} ${r.cognome}</strong></td>
-      <td>${r.squadra_nome ?? "—"}</td>
+      <td><span class="cella-maglia">${magliaRiga("punti", pos, r)}<strong>${bandieraInline(r.nazione_codice)}${esc(r.nome)} ${esc(r.cognome)}</strong></span></td>
+      <td>${cellaSquadra(r)}</td>
       <td>${r.tappe_disputate}</td>
       <td><span class="badge badge-punti">${r.punti_totali ?? 0}</span></td>
     </tr>
@@ -201,9 +219,8 @@ function disegnaGiovani() {
   if (banner)
     banner.innerHTML = bannerMaglia(
       dati[0],
-      "var(--bianca-maglia)",
+      "giovani",
       "maglia bianca",
-      true,
     );
   const filtrati = dati.filter((r) => {
     if (!query) return true;
@@ -217,10 +234,10 @@ function disegnaGiovani() {
         const pos = dati.indexOf(r) + 1;
         const m = medaglia(pos);
         return `
-    <tr class="${pos <= 3 ? "riga-podio" : ""}">
+    <tr class="${pos <= 3 ? `riga-podio podio-${pos}` : ""}">
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : pos}</td>
-      <td><strong>${bandieraInline(r.nazione_codice)}${r.nome} ${r.cognome}</strong></td>
-      <td>${r.squadra_nome ?? "—"}</td>
+      <td><span class="cella-maglia">${magliaRiga("giovani", pos, r)}<strong>${bandieraInline(r.nazione_codice)}${esc(r.nome)} ${esc(r.cognome)}</strong></span></td>
+      <td>${cellaSquadra(r)}</td>
       <td>${r.eta}</td>
       <td><span class="badge badge-codice">${r.tempo_totale}</span></td>
       <td>${r.distacco}</td>
@@ -237,7 +254,7 @@ async function ricaricaGiovani() {
 }
 
 /* ---------------------------------------------------------------------
- * Classifica scalatori / GPM (maglia verde)
+ * Classifica scalatori / GPM (maglia azzurra)
  * ------------------------------------------------------------------- */
 async function renderMontagna(corpo) {
   corpo.innerHTML = `
@@ -265,7 +282,7 @@ function disegnaMontagna() {
   if (banner)
     banner.innerHTML = bannerMaglia(
       dati[0],
-      "var(--verde-montagna)",
+      "montagna",
       "maglia della classifica scalatori (GPM)",
     );
   const filtrati = dati.filter((r) => {
@@ -280,10 +297,10 @@ function disegnaMontagna() {
         const pos = dati.indexOf(r) + 1;
         const m = medaglia(pos);
         return `
-    <tr class="${pos <= 3 ? "riga-podio" : ""}">
+    <tr class="${pos <= 3 ? `riga-podio podio-${pos}` : ""}">
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : pos}</td>
-      <td><strong>${bandieraInline(r.nazione_codice)}${r.nome} ${r.cognome}</strong></td>
-      <td>${r.squadra_nome ?? "—"}</td>
+      <td><span class="cella-maglia">${magliaRiga("montagna", pos, r)}<strong>${bandieraInline(r.nazione_codice)}${esc(r.nome)} ${esc(r.cognome)}</strong></span></td>
+      <td>${cellaSquadra(r)}</td>
       <td>${r.gpm_disputati}</td>
       <td><span class="badge badge-gpm">${r.punti_totali ?? 0}</span></td>
     </tr>
@@ -329,11 +346,11 @@ function disegnaSquadre() {
         const pos = dati.indexOf(r) + 1;
         const m = medaglia(pos);
         return `
-    <tr class="${pos <= 3 ? "riga-podio" : ""}">
+    <tr class="${pos <= 3 ? `riga-podio podio-${pos}` : ""}">
       <td>${m ? `<span class="medaglia-podio">${m}</span>` : pos}</td>
       <td>
-        <span class="dot-colore" style="background:${r.squadra_colore}"></span>
-        <strong>${bandieraInline(r.nazione_codice)}${r.squadra_nome}</strong>
+        <span class="cella-maglia">${magliaSquadra(r, { taglia: 36 })}
+        <strong>${bandieraInline(r.nazione_codice)}${esc(r.squadra_nome)}</strong></span>
       </td>
       <td>${r.corridori_contati}</td>
       <td><span class="badge badge-codice">${r.tempo_totale}</span></td>

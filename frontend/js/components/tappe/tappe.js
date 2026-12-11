@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { apiPost, apiPut, apiDelete } from "../../core/api.js";
 import {
   apriModal,
@@ -74,8 +75,8 @@ function disegnaElenco() {
     <tr>
       ${htmlTdSelezione(t.id)}
       <td><span class="badge badge-numero">${t.numero_tappa}</span></td>
-      <td><strong>${t.nome}</strong></td>
-      <td>${t.partenza} → ${t.arrivo}</td>
+      <td><strong>${esc(t.nome)}</strong></td>
+      <td>${esc(t.partenza)} → ${esc(t.arrivo)}</td>
       <td>${t.distanza_km ?? "—"} km</td>
       <td>${t.dislivello_m ?? "—"} m</td>
       <td><span class="badge badge-${t.tipo}">${iconaValore(t.tipo)}${t.tipo}</span></td>
@@ -128,10 +129,10 @@ function apriFormTappa(tappaEsistente) {
         </select>
       </div>
     </div>
-    <div class="field"><label>Nome tappa</label><input id="f_nome" placeholder="es. Roma – Napoli" value="${t.nome ?? ""}"></div>
+    <div class="field"><label>Nome tappa</label><input id="f_nome" placeholder="es. Roma – Napoli" value="${esc(t.nome ?? "")}"></div>
     <div class="field-row">
-      <div class="field"><label>Partenza</label><input id="f_partenza" value="${t.partenza ?? ""}"></div>
-      <div class="field"><label>Arrivo</label><input id="f_arrivo" value="${t.arrivo ?? ""}"></div>
+      <div class="field"><label>Partenza</label><input id="f_partenza" value="${esc(t.partenza ?? "")}"></div>
+      <div class="field"><label>Arrivo</label><input id="f_arrivo" value="${esc(t.arrivo ?? "")}"></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Distanza (km)</label><input type="number" step="0.1" id="f_distanza" value="${t.distanza_km ?? ""}"></div>

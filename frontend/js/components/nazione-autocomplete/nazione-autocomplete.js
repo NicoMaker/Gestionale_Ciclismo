@@ -1,3 +1,4 @@
+import { esc } from "../../core/html.js";
 import { bandiera } from "../../core/utils.js";
 import { cache } from "../../core/state.js";
 
@@ -65,8 +66,8 @@ export function attivaCampoNazione(idPrefix, valoreIniziale) {
       ? risultati
           .map(
             (n) => `
-          <div class="autocomplete-item" data-id="${n.id}" data-testo="${n.nome}">
-            <span class="bandiera">${bandiera(n.codice_iso2)}</span> ${n.nome}
+          <div class="autocomplete-item" data-id="${n.id}" data-testo="${esc(n.nome)}">
+            <span class="bandiera">${bandiera(n.codice_iso2)}</span> ${esc(n.nome)}
           </div>
         `,
           )
